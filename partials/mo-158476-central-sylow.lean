@@ -248,6 +248,100 @@ theorem four_cases {p : ℕ} (hp : p = 2905807 ∨ p = 3319597 ∨ p = 3456127 �
   · exact witness_of_central (by decide : Nat.Prime 37) (by rw [hG]; decide) (central_3456127 hG)
   · exact witness_of_central (by decide : Nat.Prime 13) (by rw [hG]; decide) (central_3636443 hG)
 
+theorem central_241727 {G : Type*} [Group G] (hG : Nat.card G = (241727^2+1)/2)
+    (P : Sylow 13 G) : (P : Subgroup G) ≤ center G := by
+  have : Finite G := Nat.finite_of_card_ne_zero (by rw [hG]; decide)
+  have : Fact (Nat.Prime 13) := ⟨by decide⟩
+  exact central_of_checks (d := 1) P hG (by decide) (by decide) (by decide)
+    [(5, 1), (13, 1), (17, 1), (29, 1), (37, 1), (41, 1), (601, 1)] (by decide) (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      rintro z (rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num) (by decide)
+
+theorem central_2352787 {G : Type*} [Group G] (hG : Nat.card G = (2352787^2+1)/2)
+    (P : Sylow 5 G) : (P : Subgroup G) ≤ center G := by
+  have : Finite G := Nat.finite_of_card_ne_zero (by rw [hG]; decide)
+  have : Fact (Nat.Prime 5) := ⟨by decide⟩
+  exact central_of_checks (d := 1) P hG (by decide) (by decide) (by decide)
+    [(5, 1), (13, 1), (17, 2), (29, 1), (37, 1), (353, 1), (389, 1)] (by decide) (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      rintro z (rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num) (by decide)
+
+theorem central_3319597_also {G : Type*} [Group G] (hG : Nat.card G = (3319597^2+1)/2)
+    (P : Sylow 13 G) : (P : Subgroup G) ≤ center G := by
+  have : Finite G := Nat.finite_of_card_ne_zero (by rw [hG]; decide)
+  have : Fact (Nat.Prime 13) := ⟨by decide⟩
+  exact central_of_checks (d := 2) P hG (by decide) (by decide) (by decide)
+    [(5, 1), (13, 2), (37, 1), (41, 3), (2557, 1)] (by decide) (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      rintro z (rfl | rfl | rfl | rfl | rfl) <;> norm_num) (by decide)
+
+theorem central_4184857 {G : Type*} [Group G] (hG : Nat.card G = (4184857^2+1)/2)
+    (P : Sylow 53 G) : (P : Subgroup G) ≤ center G := by
+  have : Finite G := Nat.finite_of_card_ne_zero (by rw [hG]; decide)
+  have : Fact (Nat.Prime 53) := ⟨by decide⟩
+  exact central_of_checks (d := 1) P hG (by decide) (by decide) (by decide)
+    [(5, 2), (29, 2), (53, 1), (113, 1), (197, 1), (353, 1)] (by decide) (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      rintro z (rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num) (by decide)
+
+theorem central_12553637 {G : Type*} [Group G] (hG : Nat.card G = (12553637^2+1)/2)
+    (P : Sylow 5 G) : (P : Subgroup G) ≤ center G := by
+  have : Finite G := Nat.finite_of_card_ne_zero (by rw [hG]; decide)
+  have : Fact (Nat.Prime 5) := ⟨by decide⟩
+  exact central_of_checks (d := 1) P hG (by decide) (by decide) (by decide)
+    [(5, 1), (13, 1), (17, 1), (73, 1), (113, 3), (677, 1)] (by decide) (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      rintro z (rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num) (by decide)
+
+theorem central_13525153 {G : Type*} [Group G] (hG : Nat.card G = (13525153^2+1)/2)
+    (P : Sylow 17 G) : (P : Subgroup G) ≤ center G := by
+  have : Finite G := Nat.finite_of_card_ne_zero (by rw [hG]; decide)
+  have : Fact (Nat.Prime 17) := ⟨by decide⟩
+  exact central_of_checks (d := 1) P hG (by decide) (by decide) (by decide)
+    [(5, 1), (13, 1), (17, 1), (29, 1), (41, 1), (53, 1), (61, 2), (353, 1)] (by decide) (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      rintro z (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num) (by decide)
+
+theorem central_17852707 {G : Type*} [Group G] (hG : Nat.card G = (17852707^2+1)/2)
+    (P : Sylow 73 G) : (P : Subgroup G) ≤ center G := by
+  have : Finite G := Nat.finite_of_card_ne_zero (by rw [hG]; decide)
+  have : Fact (Nat.Prime 73) := ⟨by decide⟩
+  exact central_of_checks (d := 1) P hG (by decide) (by decide) (by decide)
+    [(5, 2), (17, 1), (29, 2), (73, 1), (109, 1), (137, 1), (409, 1)] (by decide) (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      rintro z (rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num) (by decide)
+
+theorem central_18975991 {G : Type*} [Group G] (hG : Nat.card G = (18975991^2+1)/2)
+    (P : Sylow 61 G) : (P : Subgroup G) ≤ center G := by
+  have : Finite G := Nat.finite_of_card_ne_zero (by rw [hG]; decide)
+  have : Fact (Nat.Prime 61) := ⟨by decide⟩
+  exact central_of_checks (d := 1) P hG (by decide) (by decide) (by decide)
+    [(13, 1), (17, 3), (53, 1), (61, 1), (89, 1), (97, 1), (101, 1)] (by decide) (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      rintro z (rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num) (by decide)
+
+theorem central_19838333 {G : Type*} [Group G] (hG : Nat.card G = (19838333^2+1)/2)
+    (P : Sylow 13 G) : (P : Subgroup G) ≤ center G := by
+  have : Finite G := Nat.finite_of_card_ne_zero (by rw [hG]; decide)
+  have : Fact (Nat.Prime 13) := ⟨by decide⟩
+  exact central_of_checks (d := 2) P hG (by decide) (by decide) (by decide)
+    [(5, 1), (13, 2), (17, 1), (37, 1), (41, 1), (89, 1), (241, 1), (421, 1)] (by decide) (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false]
+      rintro z (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> norm_num) (by decide)
+
+theorem exception_primes : Nat.Prime 241727 ∧ Nat.Prime 2352787 ∧ Nat.Prime 2905807 ∧ Nat.Prime 3319597 ∧ Nat.Prime 3456127 ∧ Nat.Prime 3636443 ∧ Nat.Prime 4184857 ∧ Nat.Prime 12553637 ∧ Nat.Prime 13525153 ∧ Nat.Prime 17852707 ∧ Nat.Prime 18975991 ∧ Nat.Prime 19838333 := by
+  norm_num
+
+#print axioms central_241727
+#print axioms central_2352787
+#print axioms central_3319597_also
+#print axioms central_4184857
+#print axioms central_12553637
+#print axioms central_13525153
+#print axioms central_17852707
+#print axioms central_18975991
+#print axioms central_19838333
+#print axioms exception_primes
 #print axioms central_sylow
 #print axioms four_cases
 #print axioms central_2905807
