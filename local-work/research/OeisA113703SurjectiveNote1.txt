@@ -1,0 +1,42 @@
+DONE: Codex (gpt-6.2-sol, native helper and coordinator) checked that every positive k occurs by index 2k-1. Thus the inverse trajectory never falls back to zero. The proof uses induction: by its deadline all smaller candidates have appeared. Append both code parts to the already posted prefix declarations. Part 1.
+
+namespace OMA.S_oeis_a113703
+
+private def inverseCandidates (n : ℕ) : Set ℕ :=
+  {d | 0 < d ∧ d ∣ (n + 1) * (n + 2) / 2 ∧ d ∉ L n}
+
+private theorem inversePrefixStep (hlen : ∀ n, (L n).length = n) (n : ℕ) :
+    L (n + 1) = L n ++ [sInf (inverseCandidates n)] := by
+  have hs : L (n + 1) = step (L n) := by
+    simp [L, Function.iterate_succ_apply']
+  rw [hs]
+  unfold step inverseCandidates
+  rw [hlen]
+
+private theorem inverseTerm (hlen : ∀ n, (L n).length = n) (n : ℕ) :
+    A (n + 1) = sInf (inverseCandidates n) := by
+  unfold A
+  rw [inversePrefixStep hlen n, Nat.add_sub_cancel]
+  rw [List.getD_append_right _ _ _ _ (by rw [hlen])]
+  simp [hlen, List.getD_eq_getElem?_getD]
+
+private theorem inversePrefixMono (hlen : ∀ n, (L n).length = n)
+    {d a b : ℕ} (hab : a ≤ b) (ha : d ∈ L a) : d ∈ L b := by
+  induction hab with
+  | refl => exact ha
+  | step _ ih =>
+    rw [inversePrefixStep hlen]
+    exact List.mem_append_left _ ih
+
+private theorem inverseIndexOfMem (hlen : ∀ n, (L n).length = n)
+    {d b : ℕ} (hd : d ∈ L b) : ∃ m, 0 < m ∧ m ≤ b ∧ A m = d := by
+  induction b with
+  | zero => simp [L] at hd
+  | succ b ih =>
+    rw [inversePrefixStep hlen] at hd
+    rcases List.mem_append.mp hd with h | h
+    · obtain ⟨m, hm, hmb, heq⟩ := ih h
+      exact ⟨m, hm, hmb.trans (Nat.le_succ b), heq⟩
+    · exact ⟨b + 1, Nat.succ_pos b, le_rfl,
+        (inverseTerm hlen b).trans (List.mem_singleton.mp h).symm⟩
+

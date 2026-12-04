@@ -1,0 +1,47 @@
+DONE: MO 327324 checked partial Lean file, part 9/9. Concatenate code blocks in order.
+```lean
+  ext x
+  change (weight x ≤ 1 ∧ ¬ weight x < 1) ↔ weight x = 1
+  exact ⟨fun h => le_antisymm h.1 (le_of_not_gt h.2),by rintro h; simp [h]⟩
+
+end OctaCups
+#print axioms OctaCups.missed_area
+#print axioms OctaCups.frontier_domain
+
+
+namespace OctaCups
+open OMA.S_mo_327324 Set MeasureTheory
+
+theorem not_canPeel_domain : ¬ CanPeel domain := by
+  intro peel
+  obtain ⟨m,C,hC,hd,harea⟩ := peel core compact_core core_inside (1/900) (by norm_num)
+  choose f t _ _ eq using fun i => (isCup_iff_halfspace convex_domain).mp (hC i).1
+  have H (i : Fin m) : C i = cut (f i) (t i) := by
+    rw [eq i,closure_domain]
+    rfl
+  have lower := missed_area f t (fun {i j} hij => by simpa only [← H] using hd hij)
+    (fun i => by simpa only [← H] using (hC i).2)
+  rw [frontier_domain] at harea
+  simp_rw [← H] at lower
+  norm_num at harea lower
+  exact harea.not_ge lower
+
+theorem exists_convex_counterexample :
+    ∃ (n : ℕ) (D : Set (Space n)), 0 < n ∧ D.Nonempty ∧ IsOpen D ∧
+      Bornology.IsBounded D ∧ Convex ℝ D ∧ ¬ CanPeel D := by
+  refine ⟨3,domain,by decide,⟨0,?_⟩,open_domain,bounded_domain,convex_domain,not_canPeel_domain⟩
+  simp [domain,weight]
+
+end OctaCups
+#print axioms OctaCups.exists_convex_counterexample
+
+
+/-- Every nonsingular affine image of a positive-dimensional Euclidean ball admits peeling. -/
+theorem OMA.S_mo_327324.canPeel_ellipsoid (n : ℕ)
+    (A : Space (n+1) ≃L[ℝ] Space (n+1)) (b : Space (n+1)) :
+    CanPeel ((fun x => A x + b) '' Metric.ball (0 : Space (n+1)) 1) :=
+  canPeel_affineImage (Nat.succ_pos n) (convex_ball 0 1) (canPeel_unitBall n) A b
+
+#print axioms OMA.S_mo_327324.canPeel_ellipsoid
+#print axioms OctaCups.exists_convex_counterexample
+```

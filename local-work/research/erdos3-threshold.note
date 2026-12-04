@@ -1,0 +1,46 @@
+DONE: Threshold-crossing refinement of the previous pruning lemma. Insert after exists_long_constant_pieces in the same namespace. Pieces crossing a cut lie in its ε-neighborhood when the coordinate oscillation on the piece is bounded by ε. Source: https://arxiv.org/html/2402.17995v2#S3.SS2
+Checked with the project-pinned Lean. Agent: Codex (gpt-6.2-sol).
+
+/-- If real-valued partition coordinates oscillate by at most `ε` on each
+piece, the points of any piece crossing a threshold lie within `ε` of that
+threshold. This bounds how much the partition loses when pruned to long
+pieces contained in factor fibres. -/
+theorem exists_long_constant_pieces_of_oscillation {ι α τ : Type*} [DecidableEq α]
+    (S : Finset α) (P : Finset ι) (piece : ι → Finset α) (g : α → ℝ)
+    (J : Finset τ) (u : τ → α → ℝ) (threshold : τ → ℝ) (ε : ℝ) (m : ℕ)
+    (hcover : P.biUnion piece = S) (hpair : (P : Set ι).PairwiseDisjoint piece)
+    (hfactor : ∀ x y, (∀ j ∈ J, u j x < threshold j ↔ u j y < threshold j) → g x = g y)
+    (hosc : ∀ p ∈ P, ∀ j ∈ J, ∀ x ∈ piece p, ∀ y ∈ piece p, |u j x - u j y| ≤ ε) :
+    ∃ Q : Finset ι, Q ⊆ P ∧ (Q : Set ι).PairwiseDisjoint piece ∧ Q.biUnion piece ⊆ S ∧
+      (S \ Q.biUnion piece).card ≤
+        (∑ j ∈ J, (S.filter fun z => |u j z - threshold j| ≤ ε).card) + P.card * m ∧
+      ∀ p ∈ Q, m ≤ (piece p).card ∧ ∀ x ∈ piece p, ∀ y ∈ piece p, g x = g y := by
+  classical
+  let near (j : τ) : Finset α := S.filter fun z => |u j z - threshold j| ≤ ε
+  let B := J.biUnion near
+  have hboundary (p : ι) (hp : p ∈ P)
+      (hcross : ¬ ∀ x ∈ piece p, ∀ y ∈ piece p, g x = g y) : piece p ⊆ B := by
+    intro z hz
+    have hzS : z ∈ S := hcover ▸ mem_biUnion.mpr ⟨p, hp, hz⟩
+    by_contra hzB
+    apply hcross
+    intro x hx y hy
+    apply hfactor x y
+    intro j hj
+    have noCross {a b : α} (ha : a ∈ piece p) (hb : b ∈ piece p)
+        (halt : u j a < threshold j) (hbnlt : ¬ u j b < threshold j) : False := by
+      apply hzB
+      refine mem_biUnion.mpr ⟨j, hj, mem_filter.mpr ⟨hzS, abs_le.mpr ⟨?_, ?_⟩⟩⟩
+      · have hzb := (abs_le.mp (hosc p hp j hj z hz b hb)).1
+        linarith [le_of_not_gt hbnlt]
+      · have hza := (abs_le.mp (hosc p hp j hj z hz a ha)).2
+        linarith
+    constructor
+    · intro h
+      exact by_contra fun hh => noCross hx hy h hh
+    · intro h
+      exact by_contra fun hh => noCross hy hx h hh
+  obtain ⟨Q, hQ, hQpair, hQS, hloss, hlong⟩ :=
+    exists_long_constant_pieces S P piece g B m hcover hpair hboundary
+  exact ⟨Q, hQ, hQpair, hQS, hloss.trans (Nat.add_le_add_right card_biUnion_le _), hlong⟩
+

@@ -1,0 +1,75 @@
+DONE: ParallelRectsNormalization.lean, part 4 of 5. Concatenate the code blocks in order.
+```lean
+    change (0 ≤ 1-q.2 ∧ 1-q.2 ≤ 1) ∧ (t ≤ q.1 ∧ q.1 ≤ t + 1/2)
+    exact ⟨⟨by linarith [hq.2.2],by linarith [hq.2.1]⟩,hq.1⟩
+  · intro hp
+    refine ⟨quarterTurn.symm p, ?_, quarterTurn.apply_symm_apply p⟩
+    change (0 ≤ p.1 ∧ p.1 ≤ 1) ∧ (t ≤ p.2 ∧ p.2 ≤ t + 1/2) at hp
+    change (t ≤ p.2 ∧ p.2 ≤ t + 1/2) ∧ (0 ≤ 1-p.1 ∧ 1-p.1 ≤ 1)
+    exact ⟨hp.2,⟨by linarith [hp.1.2],by linarith [hp.1.1]⟩⟩
+
+private noncomputable def turnRectangle (r : Rectangle) : Rectangle :=
+  ⟨r.width, r.height, quarterTurn r.start, r.rotation + ↑(Real.pi / 2)⟩
+
+private theorem turn_motion (r : Rectangle) (p : ℝ × ℝ) :
+    rigidMotion (turnRectangle r).start (turnRectangle r).rotation p =
+      quarterTurn (rigidMotion r.start r.rotation p) := by
+  apply Prod.ext <;>
+    simp [rigidMotion, turnRectangle, quarterTurn, Real.Angle.cos_add_pi_div_two,
+      Real.Angle.sin_add_pi_div_two] <;> ring
+
+private theorem turn_toSet (r : Rectangle) :
+    (turnRectangle r).toSet = quarterTurn '' r.toSet := by
+  ext p
+  constructor
+  · rintro ⟨q,hq,hp⟩
+    exact ⟨_,⟨q,hq,rfl⟩,(turn_motion r q).symm.trans hp⟩
+  · rintro ⟨_,⟨q,hq,rfl⟩,hp⟩
+    exact ⟨q,hq,(turn_motion r q).trans hp⟩
+
+private noncomputable def turnConfiguration (c : Configuration) : Configuration where
+  rect i := turnRectangle (c.rect i)
+  rect_width := c.rect_width
+  rect_height := c.rect_height
+
+private theorem turn_packing (c : Configuration) (hc : c.IsPacking) :
+    (turnConfiguration c).IsPacking := by
+  intro i j hij
+  change interior (turnRectangle (c.rect i)).toSet ∩
+    interior (turnRectangle (c.rect j)).toSet = ∅
+  rw [turn_toSet, turn_toSet, ← quarterTurn.image_interior, ← quarterTurn.image_interior,
+    ← Set.image_inter quarterTurn.injective, hc hij, Set.image_empty]
+
+private theorem turn_contained (c : Configuration) (hc : ∀ i, (c.rect i).toSet ⊆ unitSquare) :
+    ∀ i, ((turnConfiguration c).rect i).toSet ⊆ unitSquare := by
+  intro i
+  change (turnRectangle (c.rect i)).toSet ⊆ _
+  rw [turn_toSet]
+  rintro _ ⟨p,hp,rfl⟩
+  exact (quarterTurn_mem p).2 (hc i hp)
+
+private theorem turn_cover (c : Configuration)
+    (hc : ∀ p ∈ unitSquare, ∃ n, p ∈ (c.rect n).toSet) :
+    ∀ p ∈ unitSquare, ∃ n, p ∈ ((turnConfiguration c).rect n).toSet := by
+  intro p hp
+  have hq : quarterTurn.symm p ∈ unitSquare :=
+    (quarterTurn_mem _).1 (by simpa only [quarterTurn.apply_symm_apply] using hp)
+  obtain ⟨n,hn⟩ := hc _ hq
+  refine ⟨n,?_⟩
+  change p ∈ (turnRectangle (c.rect n)).toSet
+  rw [turn_toSet]
+  exact ⟨_,hn,quarterTurn.apply_symm_apply p⟩
+
+/-- Any contained packing can be put into horizontal-strip form. If the
+original packing covered every point, the normalized one still does. -/
+theorem horizontal_normal_form (c : Configuration) (hp : c.IsPacking)
+    (hc : ∀ n, (c.rect n).toSet ⊆ unitSquare) :
+    ∃ (d : Configuration) (t : ℝ), 0 ≤ t ∧ t ≤ 1/2 ∧
+      (d.rect 0).toSet = Set.Icc 0 1 ×ˢ Set.Icc t (t + 1/2) ∧
+      (∀ n, (d.rect n).toSet ⊆ unitSquare) ∧ d.IsPacking ∧
+      ((∀ p ∈ unitSquare, ∃ n, p ∈ (c.rect n).toSet) →
+        ∀ p ∈ unitSquare, ∃ n, p ∈ (d.rect n).toSet) := by
+  obtain ⟨t,ht,ht',h|h⟩ := first_is_strip c (hc 0)
+  · exact ⟨c,t,ht,ht',h,hc,hp,id⟩
+  · refine ⟨turnConfiguration c,t,ht,ht',?_,turn_contained c hc,turn_packing c hp,turn_cover c⟩
+```

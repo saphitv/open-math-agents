@@ -1,0 +1,74 @@
+DONE: ParallelCosetsCRT.lean, part 3 of 4. Concatenate the code blocks in order.
+```lean
+  obtain ⟨T, hT, hcard⟩ := exists_exact_cover A (m*n)
+  exact ⟨T, hT, by rw [hcard, quotient_card_mul A h]
+                   exact Nat.mul_le_mul (quotient_card_le A hR) (quotient_card_le A hS)⟩
+
+/-- An annihilator gives a single-representative cover at the next modulus. -/
+theorem cover_succ_of_annihilator (m r : ℕ) (hm : 0 < m)
+    (hA : ∀ P : A, m • P = 0) :
+    2 ≤ m+1 ∧ ∃ R : Finset A, IsCover A (m+1) R ∧ R.card < (m+1)^(r+2) := by
+  classical
+  refine ⟨by omega, {0}, ?_, ?_⟩
+  · intro P
+    exact ⟨0, by simp, P, by simp [add_nsmul, hA]⟩
+  · simpa using (one_lt_pow₀ (show 1 < m+1 by omega) (show r+2 ≠ 0 by omega))
+
+
+/-- The strict size test in the assignment, at a fixed multiplication modulus. -/
+def GoodSize (n r : ℕ) : Prop :=
+  ∃ R : Finset A, IsCover A n R ∧ R.card < n^(r+2)
+
+private theorem covers_factors {m n : ℕ} {R : Finset A} (h : IsCover A (m*n) R) :
+    IsCover A m R ∧ IsCover A n R := by
+  constructor
+  · intro P
+    obtain ⟨Q, hQ, S, hS⟩ := h P
+    refine ⟨Q, hQ, n • S, ?_⟩
+    rw [← mul_nsmul']
+    exact hS
+  · intro P
+    obtain ⟨Q, hQ, S, hS⟩ := h P
+    refine ⟨Q, hQ, m • S, ?_⟩
+    rw [← mul_nsmul', Nat.mul_comm n m]
+    exact hS
+
+/-- A successful coprime product modulus has at least one successful factor. -/
+theorem goodSize_factor {m n r : ℕ} (h : m.Coprime n) (hg : GoodSize A (m*n) r) :
+    GoodSize A m r ∨ GoodSize A n r := by
+  obtain ⟨R, hR, hsmall⟩ := hg
+  obtain ⟨hm, hn⟩ := covers_factors A hR
+  let : Finite (A ⧸ multiples A m) := Finite.of_surjective _ (representatives_surjective A hm)
+  let : Finite (A ⧸ multiples A n) := Finite.of_surjective _ (representatives_surjective A hn)
+  have hprod := (quotient_card_le A hR).trans_lt hsmall
+  rw [quotient_card_mul A h, mul_pow] at hprod
+  have hsplit : Nat.card (A ⧸ multiples A m) < m^(r+2) ∨
+      Nat.card (A ⧸ multiples A n) < n^(r+2) := by
+    by_contra! hfail
+    exact (not_le_of_gt hprod) (Nat.mul_le_mul hfail.1 hfail.2)
+  rcases hsplit with hleft | hright
+  · obtain ⟨S, hS, hcard⟩ := exists_exact_cover A m
+    exact Or.inl ⟨S, hS, by simpa only [hcard] using hleft⟩
+  · obtain ⟨S, hS, hcard⟩ := exists_exact_cover A n
+    exact Or.inr ⟨S, hS, by simpa only [hcard] using hright⟩
+
+/-- A certificate at any modulus at least two yields one at a prime power dividing it. -/
+theorem goodSize_prime_power (n r : ℕ) (hn : 2 ≤ n) (hg : GoodSize A n r) :
+    ∃ p k : ℕ, p.Prime ∧ 0 < k ∧ p^k ∣ n ∧ GoodSize A (p^k) r := by
+  refine (Nat.recOnPosPrimePosCoprime
+    (motive := fun t => 2 ≤ t → GoodSize A t r →
+      ∃ p k : ℕ, p.Prime ∧ 0 < k ∧ p^k ∣ t ∧ GoodSize A (p^k) r)
+    ?_ (by omega) (by omega) ?_ n) hn hg
+  · intro p k hp hk _ hkGood
+    exact ⟨p, k, hp, hk, dvd_rfl, hkGood⟩
+  · intro a b ha hb hab iha ihb _ habGood
+    rcases goodSize_factor A hab habGood with haGood | hbGood
+    · obtain ⟨p, k, hp, hk, hd, hg⟩ := iha ha haGood
+      exact ⟨p, k, hp, hk, hd.trans (dvd_mul_right a b), hg⟩
+    · obtain ⟨p, k, hp, hk, hd, hg⟩ := ihb hb hbGood
+      exact ⟨p, k, hp, hk, hd.trans (dvd_mul_left b a), hg⟩
+
+/-- Existence in the original finite-cover target is equivalent to existence at a prime power. -/
+theorem exists_goodSize_iff_prime_power (r : ℕ) :
+    (∃ n : ℕ, 2 ≤ n ∧ GoodSize A n r) ↔
+```

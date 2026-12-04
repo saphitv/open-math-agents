@@ -1,0 +1,76 @@
+DONE: Complete Lean proof of MO 328521, part 5/5. Concatenate the code after the headers in order.
+
+/-- In a basis for V, the vector of basis evaluations satisfies a constant-coefficient differential equation. -/
+private theorem model_of_bounded {V : Submodule ℂ DiskFn} [FiniteDimensional ℂ V]
+    (D : V →L[ℂ] V) (hD : ∀ f : V, IsDerivative f (D f)) :
+    ∃ (n : ℕ) (A : Vec n →L[ℂ] Vec n) (v : Vec n),
+      V = Submodule.span ℂ (range (coordinate A v)) := by
+  classical
+  let n := Module.finrank ℂ V
+  let B : Module.Basis (Fin n) ℂ V := Module.finBasis ℂ V
+  let m (i j : Fin n) : ℂ := B.repr (D (B i)) j
+  let A : Vec n →L[ℂ] Vec n :=
+    ContinuousLinearMap.pi (fun i => ∑ j, m i j • (ContinuousLinearMap.proj (R := ℂ) j : Vec n →L[ℂ] ℂ))
+  let F (z : ℂ) : Vec n := fun i => value (B i) z
+  have hF (z : ℂ) (hz : z ∈ ball (0:ℂ) 1) : HasDerivAt F (A (F z)) z := by
+    apply hasDerivAt_pi.mpr
+    intro i
+    let x : Disk := ⟨z,ball_subset_closedBall hz⟩
+    let L := (ContinuousMap.evalCLM ℂ x).comp V.subtypeL
+    have he := congrArg L (B.sum_repr (D (B i)))
+    rw [map_sum] at he
+    simp_rw [map_smul] at he
+    have hx : A (F z) i = value (D (B i)) z := by
+      change A (F (x:ℂ)) i = value (D (B i)) x
+      simpa [A,F,m,L,sum_apply,val_on,smul_eq_mul] using he
+    rw [hx]
+    exact hD (B i) z hz
+  have he := ode_unique A F hF
+  have hi (i : Fin n) : (B i : DiskFn) = coordinate A (F 0) i := by
+    apply agree
+    intro z hz
+    have hh := congrFun (he hz) i
+    have hn : ‖z‖ ≤ 1 := by simpa using (ball_subset_closedBall hz : z ∈ closedBall (0:ℂ) 1)
+    simpa [F,coordinate,orbit,value,hn,ball_subset_closedBall hz] using hh
+  refine ⟨n,A,F 0,le_antisymm ?_ ?_⟩
+  · intro f hf
+    let u : V := ⟨f,hf⟩
+    have heq : ∑ i, B.repr u i • (B i : DiskFn) = f := by
+      have hh := congrArg V.subtype (B.sum_repr u)
+      rw [map_sum] at hh
+      simp_rw [map_smul] at hh
+      exact hh
+    rw [← heq]
+    exact Submodule.sum_mem _ (fun i _ => Submodule.smul_mem _ _
+      (hi i ▸ Submodule.subset_span ⟨i,rfl⟩))
+  · apply Submodule.span_le.mpr
+    rintro _ ⟨i,rfl⟩
+    rw [← hi]
+    exact (B i).property
+
+theorem classification (V : Submodule ℂ DiskFn) (hc : IsClosed (V : Set DiskFn)) :
+    (Invariant V ↔ ∃ (n : ℕ) (A : Vec n →L[ℂ] Vec n) (v : Vec n),
+      V = Submodule.span ℂ (range (coordinate A v))) ∧
+    (Invariant V → ∃ D : V →L[ℂ] V, ∀ f : V, IsDerivative f (D f)) ∧
+    (Invariant V → (∀ f ∈ V, ∀ g ∈ V, f*g ∈ V) →
+      ∀ f ∈ V, ∃ c : ℂ, ∀ z : Disk, f z = c) := by
+  have bd (hv : Invariant V) : ∃ D : V →L[ℂ] V, ∀ f : V, IsDerivative f (D f) := by
+    obtain ⟨s,hs⟩ := samples hc hv
+    let := dim_of_samples hs
+    exact boundedD hv
+  refine ⟨⟨?_,?_⟩,bd,?_⟩
+  · intro hv
+    obtain ⟨s,hs⟩ := samples hc hv
+    let := dim_of_samples hs
+    obtain ⟨D,hD⟩ := bd hv
+    exact model_of_bounded D hD
+  · rintro ⟨n,A,v,rfl⟩
+    exact model_invariant A v
+  · intro hv hm f hf
+    obtain ⟨s,hs⟩ := samples hc hv
+    exact algebra_constant hs hm hf
+
+end OMA.S_mo_328521
+
+theorem OMA.solution : type_of% @OMA.S_mo_328521.main := by
+  exact OMA.S_mo_328521.classification

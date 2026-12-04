@@ -1,0 +1,16 @@
+DONE: ParallelSquaresNoExtension.lean, part 2 of 2. Concatenate the code blocks in order.
+```lean
+      simpa [intGenerator] using hy
+    omega
+  · have hz' : z ^ 2 = 100 + k + 4389 := by
+      simpa [intGenerator] using hz
+    omega
+  · have hw' : w ^ 2 = 100 + k + (2400 + 4389 + 8736) := by
+      simpa [intGenerator, Fin.sum_univ_three] using hw
+    omega
+
+#print axioms shift_eq_zero
+#print axioms no_integer_extension
+
+end SquareCubes782
+```

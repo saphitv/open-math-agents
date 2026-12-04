@@ -1,0 +1,77 @@
+DONE: ParallelSerreFull.lean, part 2 of 3. Concatenate the code blocks in order.
+```lean
+      let : Module.Projective R N := (IsProjective.iff_projective N).mpr inferInstance
+      exact formula_of_projective N
+  | succ d ih =>
+      obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin' R N
+      let K := LinearMap.ker g
+      let f : K →ₗ[R] (Fin n → R) := K.subtype
+      have hf : Function.Injective f := Subtype.val_injective
+      have hex : Function.Exact f g := LinearMap.exact_subtype_ker_map g
+      have hS := g.shortExact_shortComplexKer hg
+      have hmid : HasProjectiveDimensionLE (ModuleCat.of R (Fin n → R)) d := by
+        infer_instance
+      have hpd : HasProjectiveDimensionLE (ModuleCat.of R K) d :=
+        hS.hasProjectiveDimensionLT_X₁ (d + 1) hmid hd
+      have hseq := hadd K (Fin n → R) N f g hf hex hg (finiteLength_free_tensor n hM)
+      rw [formula_of_projective (Fin n → R), ih K hpd] at hseq
+      have hn := K.finrank_quotient_add_finrank
+      rw [(LinearMap.quotKerEquivOfSurjective g hg).finrank_eq] at hn
+      rw [← hn, Nat.cast_add, add_mul] at hseq
+      linarith
+
+theorem nonneg (hadd : AdditiveInSecond R M) (hM : IsFiniteLength R M)
+    (d : ℕ) (N : Type) [AddCommGroup N] [Module R N] [Module.Finite R N]
+    (hd : HasProjectiveDimensionLE (ModuleCat.of R N) d) :
+    0 ≤ Module.intersectionMultiplicity R M N := by
+  rw [formula hadd hM d N hd]
+  positivity
+
+theorem vanish_of_rank_zero (hadd : AdditiveInSecond R M) (hM : IsFiniteLength R M)
+    (d : ℕ) (N : Type) [AddCommGroup N] [Module R N] [Module.Finite R N]
+    (hd : HasProjectiveDimensionLE (ModuleCat.of R N) d) (hr : Module.finrank R N = 0) :
+    Module.intersectionMultiplicity R M N = 0 := by
+  simp [formula hadd hM d N hd, hr]
+
+#print axioms formula
+#print axioms nonneg
+#print axioms vanish_of_rank_zero
+
+end ParallelSerre
+
+namespace ParallelSerre
+
+open CategoryTheory SerreTorSESAdditivity TensorProduct IsLocalRing
+
+private theorem pd_le_of_finite_resolution {R : Type} [CommRing R] (d : ℕ)
+    (N : Type) [AddCommGroup N] [Module R N] (hf : HasFiniteProjRes R d N) :
+    HasProjectiveDimensionLE (ModuleCat.of R N) d := by
+  induction d generalizing N with
+  | zero =>
+      obtain ⟨_, hp⟩ := hf
+      exact projective_iff_hasProjectiveDimensionLT_one.mp
+        ((IsProjective.iff_projective N).mp hp)
+  | succ d ih =>
+      obtain ⟨P, _, _, _, hP, f, hf, hK⟩ := hf
+      have hshort := f.shortExact_shortComplexKer hf
+      have hproj : Projective (ModuleCat.of R P) := (IsProjective.iff_projective P).mp hP
+      exact (hshort.hasProjectiveDimensionLT_X₃_iff d hproj).mpr (ih (LinearMap.ker f) hK)
+
+variable (R : Type) [CommRing R] [IsRegularLocalRing R]
+  (M N : Type) [AddCommGroup M] [Module R M] [Module.Finite R M]
+  [AddCommGroup N] [Module R N] [Module.Finite R N]
+
+/-- If the first factor has finite length, the other factor contributes only its rank. -/
+theorem regular_local_formula (hM : IsFiniteLength R M) :
+    Module.intersectionMultiplicity R M N =
+      (Module.finrank R N : ℤ) * (Module.length R M).toNat := by
+  let : IsDomain R := isDomain_of_isRegularLocalRing R
+  have hadd : AdditiveInSecond R M := by
+    intro A B C _ _ _ _ _ _ _ _ _ f g hf hex hg hlen
+    exact (serre_h2_main R A B C M f g hf hex hg hlen).2
+  let d := (maximalIdeal R).spanFinrank
+  exact formula hadd hM d N (pd_le_of_finite_resolution d N
+    (hasFiniteProjRes_of_isRegularLocalRing R N))
+
+/-- The same formula with the finite-length module in the second slot. -/
+```

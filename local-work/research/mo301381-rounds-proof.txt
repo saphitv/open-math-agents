@@ -1,0 +1,25 @@
+
+private theorem meets_pairMask {n : ℕ} (f : Fin n → Fin n) (i j : Fin n) :
+    Meets (pairMask f) i j ↔ f i = f j := by
+  rcases lt_trichotomy i j with h | rfl | h
+  · simp [Meets, pairMask, edges, h, h.ne, min_eq_left h.le, max_eq_right h.le]
+  · simp [Meets]
+  · simp [Meets, pairMask, edges, h, h.ne', min_eq_right h.le, max_eq_left h.le, eq_comm]
+
+theorem partition_round {n : ℕ} (S : Setoid (Fin n)) :
+    ∃! r, r ∈ rounds n ∧ ∀ i j, Meets r i j ↔ S.r i j := by
+  let f := fun i : Fin n => (Quotient.mk S i).out
+  have hclass (i j : Fin n) : f i = f j ↔ S.r i j := by
+    constructor
+    · intro h
+      apply Quotient.exact (s := S)
+      simpa only [f, Quotient.out_eq] using congrArg (Quotient.mk S) h
+    · intro h
+      exact congrArg Quotient.out (Quotient.sound h : Quotient.mk S i = Quotient.mk S j)
+  refine ⟨pairMask f, ⟨mem_rounds.mpr ⟨f,rfl⟩,fun i j => (meets_pairMask f i j).trans (hclass i j)⟩, ?_⟩
+  rintro r ⟨hr,hmeet⟩
+  obtain ⟨g,rfl⟩ := mem_rounds.mp hr
+  ext e
+  have he := (meets_pairMask g e.1 e.2).symm.trans ((hmeet e.1 e.2).trans (hclass e.1 e.2).symm)
+  simp only [pairMask, Finset.mem_filter]
+  exact and_congr_right (fun _ => he)

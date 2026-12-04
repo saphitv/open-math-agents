@@ -1,0 +1,11 @@
+import Mathlib
+#check QuotientAddGroup.eq_zero_iff
+#check QuotientAddGroup.mk'_apply
+#check QuotientAddGroup.ker_mk'
+#check AddMonoidHom.mem_range
+#check CharacterModule.exists_character_apply_ne_zero_of_ne_zero
+#print CharacterModule
+#check QuotientAddGroup.mk'_surjective
+#check AddCircle.equivAddCircle
+#check AddMonoidHom.nsmul_apply
+#check AddMonoidHom.id_apply

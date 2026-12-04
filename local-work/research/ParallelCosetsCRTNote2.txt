@@ -1,0 +1,73 @@
+DONE: ParallelCosetsCRT.lean, part 2 of 4. Concatenate the code blocks in order.
+```lean
+      ((Submodule.Quotient.eq _).mpr ((mem_multiples A).mpr ⟨b • (x-y), ?_⟩))
+    · calc
+        m • (a • (y-x)) = z - ((a * (m : ℤ)) • x + (b * (n : ℤ)) • x) := by
+          dsimp [z]
+          simp only [← natCast_zsmul]
+          module
+        _ = z-x := by rw [← add_zsmul, hab, one_zsmul]
+    · calc
+        n • (b • (x-y)) = z - ((a * (m : ℤ)) • y + (b * (n : ℤ)) • y) := by
+          dsimp [z]
+          simp only [← natCast_zsmul]
+          module
+        _ = z-y := by rw [← add_zsmul, hab, one_zsmul]
+
+/-- The number of cosets multiplies for coprime factors. -/
+theorem quotient_card_mul {m n : ℕ} (h : m.Coprime n) :
+    Nat.card (A ⧸ multiples A (m*n)) =
+      Nat.card (A ⧸ multiples A m) * Nat.card (A ⧸ multiples A n) :=
+  (Nat.card_congr (quotientMulEquiv A h).toEquiv).trans (Nat.card_prod _ _)
+
+/-- This is the covering predicate in the rational elliptic-curve assignment. -/
+def IsCover (n : ℕ) (R : Finset A) : Prop :=
+  ∀ P : A, ∃ Q ∈ R, ∃ S : A, P = Q + n • S
+
+private theorem representatives_surjective {n : ℕ} {R : Finset A}
+    (h : IsCover A n R) :
+    Function.Surjective (fun Q : R => (multiples A n).mkQ Q.1) := by
+  intro q
+  obtain ⟨P, rfl⟩ := (multiples A n).mkQ_surjective q
+  obtain ⟨Q, hQ, S, hS⟩ := h P
+  refine ⟨⟨Q, hQ⟩, ((Submodule.Quotient.eq _).mpr ((mem_multiples A).mpr ⟨S, ?_⟩)).symm⟩
+  rw [hS]
+  abel
+
+/-- A finite cover has at least as many representatives as there are cosets. -/
+theorem quotient_card_le {n : ℕ} {R : Finset A} (h : IsCover A n R) :
+    Nat.card (A ⧸ multiples A n) ≤ R.card := by
+  classical
+  simpa [Nat.card_eq_fintype_card (α := ↥R)] using
+    Nat.card_le_card_of_surjective _ (representatives_surjective A h)
+
+/-- Every finite quotient has a cover of the smallest possible size. -/
+theorem exists_exact_cover (n : ℕ) [Finite (A ⧸ multiples A n)] :
+    ∃ R : Finset A, IsCover A n R ∧ R.card = Nat.card (A ⧸ multiples A n) := by
+  classical
+  let : Fintype (A ⧸ multiples A n) := Fintype.ofFinite _
+  let f (q : A ⧸ multiples A n) : A :=
+    Classical.choose ((multiples A n).mkQ_surjective q)
+  have hf (q : A ⧸ multiples A n) : (multiples A n).mkQ (f q) = q :=
+    Classical.choose_spec ((multiples A n).mkQ_surjective q)
+  let e : (A ⧸ multiples A n) ↪ A :=
+    ⟨f, fun q r hr => by simpa only [hf] using congrArg (multiples A n).mkQ hr⟩
+  let R : Finset A := Finset.univ.map e
+  refine ⟨R, ?_, by simp [R, Nat.card_eq_fintype_card]⟩
+  intro P
+  let q := (multiples A n).mkQ P
+  have he : Submodule.Quotient.mk P = (Submodule.Quotient.mk (e q) : A ⧸ multiples A n) :=
+    (hf q).symm
+  obtain ⟨S, hS⟩ := (mem_multiples A).mp ((Submodule.Quotient.eq _).mp he)
+  exact ⟨e q, Finset.mem_map.mpr ⟨q, Finset.mem_univ _, rfl⟩, S, by
+    rw [hS]; abel⟩
+
+/-- Two finite covers combine, with no more than the product of their sizes. -/
+theorem cover_mul {m n : ℕ} (h : m.Coprime n) {R S : Finset A}
+    (hR : IsCover A m R) (hS : IsCover A n S) :
+    ∃ T : Finset A, IsCover A (m*n) T ∧ T.card ≤ R.card * S.card := by
+  let : Finite (A ⧸ multiples A m) := Finite.of_surjective _ (representatives_surjective A hR)
+  let : Finite (A ⧸ multiples A n) := Finite.of_surjective _ (representatives_surjective A hS)
+  let : Finite (A ⧸ multiples A (m*n)) :=
+    Finite.of_injective (quotientMulEquiv A h) (quotientMulEquiv A h).injective
+```

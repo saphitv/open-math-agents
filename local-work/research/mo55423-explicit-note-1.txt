@@ -1,0 +1,53 @@
+DONE: Unconditional 389a infinite-order certificate 1/2. Concatenate the Lean code after removing these headers.
+import Mathlib
+
+/-! A direct infinite-order proof for (0,0) on y²+y=x³+x²−2x, using 2-adic growth. -/
+namespace MO55423.Explicit
+
+abbrev E : WeierstrassCurve.Affine ℚ := ⟨0,1,1,-2,0⟩
+open WeierstrassCurve.Affine
+
+local notation "norm₂" => padicNorm 2
+
+private theorem norm_pow (x : ℚ) (n : ℕ) : norm₂ (x^n) = norm₂ x ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [pow_succ,padicNorm.mul,ih]
+
+private def num (x : ℚ) := x^4 + (4*x^2 + ((-2)*x + 3))
+private def den (x : ℚ) := 4*x^3 + (4*x^2 + ((-8)*x + 1))
+
+private theorem norm_num_den (x : ℚ) (hx : 4 ≤ norm₂ x) :
+    norm₂ (num x) = norm₂ x ^ 4 ∧ norm₂ (den x) = (1/4)*norm₂ x ^ 3 := by
+  let u := norm₂ x
+  have hu : 4 ≤ u := hx
+  have c2 : norm₂ (-2) = 1/2 := by decide +kernel
+  have c3 : norm₂ 3 = 1 := by decide +kernel
+  have c4 : norm₂ 4 = 1/4 := by decide +kernel
+  have c8 : norm₂ (-8) = 1/8 := by decide +kernel
+  have c1 : norm₂ 1 = 1 := by decide +kernel
+  have n2 : 16 ≤ u^2 := by nlinarith [mul_nonneg (sub_nonneg.mpr hu) (by linarith : 0 ≤ u+4)]
+  have n3 : 4*u^2 ≤ u^3 := by nlinarith [mul_nonneg (sub_nonneg.mpr hu) (sq_nonneg u)]
+  have n4 : 4*u^3 ≤ u^4 := by nlinarith [mul_nonneg (sub_nonneg.mpr hu) (show 0 ≤ u^3 by positivity)]
+  have small (a b ca cb : ℚ) (ha : norm₂ a = ca) (hb : norm₂ b = cb) :
+      norm₂ (4*x^2 + (a*x+b)) ≤ (1/4)*u^2 + (ca*u + cb) := by
+    calc
+      _ ≤ norm₂ (4*x^2) + norm₂ (a*x+b) := padicNorm.triangle_ineq ..
+      _ ≤ norm₂ (4*x^2) + (norm₂ (a*x) + norm₂ b) := by
+        gcongr
+        exact padicNorm.triangle_ineq ..
+      _ = _ := by simp only [padicNorm.mul, norm_pow, ha,hb,c4,u]
+  have aux : u ≤ u^2 := by nlinarith [mul_nonneg (show 0 ≤ u by linarith) (show 0 ≤ u-1 by linarith)]
+  constructor
+  · have h := small _ _ _ _ c2 c3
+    have lt : norm₂ (4*x^2 + ((-2)*x + 3)) < norm₂ (x^4) := by
+      rw [norm_pow]; change _ < u^4; linarith
+    rw [num, padicNorm.add_eq_max_of_ne lt.ne', max_eq_left lt.le,norm_pow]
+  · have h := small _ _ _ _ c8 c1
+    have lt : norm₂ (4*x^2 + ((-8)*x + 1)) < norm₂ (4*x^3) := by
+      rw [padicNorm.mul,c4,norm_pow]; change _ < (1/4)*u^3; linarith
+    rw [den, padicNorm.add_eq_max_of_ne lt.ne', max_eq_left lt.le,padicNorm.mul,c4,norm_pow]
+
+def size : E.Point → ℚ
+  | .zero => 0
+  | .some x _ _ => norm₂ x

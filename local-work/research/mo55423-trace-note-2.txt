@@ -1,0 +1,103 @@
+DONE: MO 55423 trace certificate, 2/4. Concatenate the Lean code for this certificate after removing each header.
+
+omit [DecidableEq K] [IsGalois K L] in
+theorem sum_automorphisms (P : (E⁄L).Point) :
+    ∑ σ : L ≃ₐ[K] L, act E σ P = stabilizerSize E P • ∑ Q ∈ conjugates E P, Q := by
+  classical
+  let fiber (Q : (E⁄L).Point) := Finset.univ.filter (fun σ : L ≃ₐ[K] L => act E σ P = Q)
+  have mem (σ : L ≃ₐ[K] L) : act E σ P ∈ conjugates E P :=
+    Finset.mem_image.mpr ⟨σ,Finset.mem_univ _,rfl⟩
+  have card (τ : L ≃ₐ[K] L) : (fiber P).card = (fiber (act E τ P)).card := by
+    apply Finset.card_bij' (fun σ _ => τ*σ) (fun σ _ => τ⁻¹*σ)
+    · intro σ hσ
+      apply Finset.mem_filter.mpr
+      rw [← act_act, (Finset.mem_filter.mp hσ).2]
+      exact ⟨Finset.mem_univ _,rfl⟩
+    · intro σ hσ
+      apply Finset.mem_filter.mpr
+      refine ⟨Finset.mem_univ _,?_⟩
+      rw [← act_act, (Finset.mem_filter.mp hσ).2, act_act, inv_mul_cancel]
+      exact Point.map_id (W' := E) P
+    · intro _ _; simp
+    · intro _ _; simp
+  rw [← Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := conjugates E P)
+    (g := fun σ : L ≃ₐ[K] L => act E σ P) (fun σ _ => mem σ) (fun σ => act E σ P), Finset.smul_sum]
+  apply Finset.sum_congr rfl
+  intro Q hQ
+  obtain ⟨τ,_,rfl⟩ := Finset.mem_image.mp hQ
+  calc
+    _ = ∑ _σ ∈ fiber (act E τ P), act E τ P :=
+      Finset.sum_congr rfl fun _ hσ => (Finset.mem_filter.mp hσ).2
+    _ = (fiber P).card • act E τ P := by rw [Finset.sum_const, card τ]
+    _ = _ := rfl
+
+omit [DecidableEq K] [IsGalois K L] in
+theorem whole_sum_torsion_iff (P : (E⁄L).Point) :
+    IsOfFinAddOrder (∑ σ : L ≃ₐ[K] L, act E σ P) ↔
+    IsOfFinAddOrder (∑ Q ∈ conjugates E P, Q) := by
+  rw [sum_automorphisms]
+  exact ⟨fun h => h.of_nsmul (stabilizerSize_pos E P).ne', fun h => h.nsmul⟩
+
+end MO55423.Descent
+#print axioms MO55423.Descent.existsUnique_orbit_trace
+#print axioms MO55423.Descent.whole_sum_torsion_iff
+
+
+/-!
+MathOverflow 55423. Galois-orbit trace and the obstruction from a conjugate
+Fricke partner. The geometric input is the relation Q = T - P, with T rational
+torsion. Each distinct conjugate is included once regardless of field of definition.
+-/
+
+namespace MO55423Trace
+
+open WeierstrassCurve
+open WeierstrassCurve.Affine
+open scoped BigOperators
+
+variable (E : WeierstrassCurve.Affine ℚ) (K : Type*) [Field K] [Algebra ℚ K]
+  [DecidableEq K] [FiniteDimensional ℚ K]
+
+abbrev Pt (F : Type*) [Field F] [Algebra ℚ F] := (E.baseChange F).Point
+
+variable {K}
+noncomputable abbrev conj (σ : K ≃ₐ[ℚ] K) : Pt E K →+ Pt E K :=
+  Point.map σ.toAlgHom
+
+omit [FiniteDimensional ℚ K] in
+private theorem conj_comp (σ τ : K ≃ₐ[ℚ] K) (P : Pt E K) :
+    conj E σ (conj E τ P) = conj E (τ.trans σ) P :=
+  Point.map_map τ.toAlgHom σ.toAlgHom P
+
+noncomputable def conjugates (P : Pt E K) : Finset (Pt E K) := by
+  classical exact Finset.univ.image (fun σ : K ≃ₐ[ℚ] K => conj E σ P)
+
+@[simp] theorem mem_conjugates (P Q : Pt E K) :
+    Q ∈ conjugates E P ↔ ∃ σ : K ≃ₐ[ℚ] K, conj E σ P = Q := by
+  classical simp [conjugates]
+
+noncomputable def trace (P : Pt E K) : Pt E K := ∑ Q ∈ conjugates E P, Q
+
+private theorem conjugates_conj (τ : K ≃ₐ[ℚ] K) (P : Pt E K) :
+    conjugates E (conj E τ P) = conjugates E P := by
+  ext Q
+  simp only [mem_conjugates]
+  constructor
+  · rintro ⟨σ,rfl⟩
+    exact ⟨τ.trans σ,(conj_comp E σ τ P).symm⟩
+  · rintro ⟨σ,rfl⟩
+    refine ⟨τ.symm.trans σ,?_⟩
+    rw [conj_comp]
+    have e : τ.trans (τ.symm.trans σ) = σ := by
+      ext x
+      change σ (τ.symm (τ x)) = σ x
+      rw [τ.symm_apply_apply]
+    rw [e]
+
+noncomputable abbrev rational (T : Pt E ℚ) : Pt E K :=
+  Point.baseChange ℚ K T
+
+omit [FiniteDimensional ℚ K] in
+private theorem conj_rational (τ : K ≃ₐ[ℚ] K) (T : Pt E ℚ) :
+    conj E τ (rational E T) = rational E T :=
+  Point.map_baseChange τ.toAlgHom T

@@ -1,0 +1,22 @@
+DONE: Kernel-checked partial result, part 3/3. Every normalized growth estimate at n >= 28 exceeds 1.05747356. Any limiting growth constant is also strictly above that value. Both declarations depend only on propext, Classical.choice and Quot.sound. A rigorous upper bound of 1.05747356 on the table limit would refute the conjecture. The extrapolated decimal alone does not certify that bound.
+theorem certified_growth_tail (ρ : ℝ) (hr : 1 < ρ) (hc : ρ^3 = ρ^2+1) (n : ℕ)
+    (hn : 28 ≤ n) : 1.05747356 < Real.exp (Real.log (b n : ℝ) / ρ^n) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
+  have hpos : 0 < ρ := by linarith
+  exact strict_exp_bound.trans_le (Real.exp_le_exp.mpr
+    ((le_div_iff₀ (pow_pos hpos _)).mpr (certified_log_tail ρ hr hc k)))
+
+theorem certified_lower_of_limit (ρ L : ℝ) (hr : 1 < ρ) (hc : ρ^3 = ρ^2+1)
+    (hL : Tendsto (fun n : ℕ => Real.log (b n : ℝ) / ρ^n) atTop (𝓝 L)) :
+    1.05747356 < Real.exp L := by
+  have hr₀ : 0 < ρ := by linarith
+  have lower : 0.05588263 ≤ L := by
+    apply le_of_tendsto_of_tendsto tendsto_const_nhds hL
+    filter_upwards [eventually_ge_atTop 28] with n hn
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
+    exact (le_div_iff₀ (pow_pos hr₀ _)).mpr (certified_log_tail ρ hr hc k)
+  exact strict_exp_bound.trans_le (Real.exp_le_exp.mpr lower)
+
+#print axioms certified_growth_tail
+#print axioms certified_lower_of_limit
+end OMA.S_oeis_a344388

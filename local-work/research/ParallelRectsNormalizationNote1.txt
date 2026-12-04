@@ -1,0 +1,68 @@
+DONE: ParallelRectsNormalization.lean, part 1 of 5. Concatenate the code blocks in order.
+```lean
+import FormalConjectures.Mathoverflow.«34145»
+
+/-! The largest reciprocal rectangle must be an axis-aligned strip. -/
+
+namespace OMA.ReciprocalRectangles
+
+open Mathoverflow34145
+
+/-- The span of the four values of an affine coordinate at the corners of a square. -/
+private theorem span (z a b : ℝ) (h₀ : 0 ≤ z ∧ z ≤ 1)
+    (h₁ : 0 ≤ z + a ∧ z + a ≤ 1) (h₂ : 0 ≤ z + b ∧ z + b ≤ 1)
+    (h₃ : 0 ≤ z + a + b ∧ z + a + b ≤ 1) :
+    |a| + |b| ≤ 1 := by
+  rcases le_total 0 a with ha | ha <;> rcases le_total 0 b with hb | hb
+  · rw [abs_of_nonneg ha, abs_of_nonneg hb]
+    linarith only [h₀.1, h₃.2]
+  · rw [abs_of_nonneg ha, abs_of_nonpos hb]
+    linarith only [h₂.1, h₁.2]
+  · rw [abs_of_nonpos ha, abs_of_nonneg hb]
+    linarith only [h₁.1, h₂.2]
+  · rw [abs_of_nonpos ha, abs_of_nonpos hb]
+    linarith only [h₃.1, h₀.2]
+
+private theorem corner {r : Rectangle} (hr : r.toSet ⊆ unitSquare)
+    {x y : ℝ} (hx : 0 ≤ x ∧ x ≤ 1) (hy : 0 ≤ y ∧ y ≤ 1) :
+    rigidMotion r.start r.rotation (scale r.width r.height (x, y)) ∈ unitSquare :=
+  hr ⟨_, ⟨(x, y), ⟨hx.1, hx.2, hy.1, hy.2⟩, rfl⟩, rfl⟩
+
+/-- The two spans of a contained rectangle are at most the side of the square. -/
+theorem projections {r : Rectangle} (hr : r.toSet ⊆ unitSquare) :
+    |r.width * r.rotation.cos| + |r.height * r.rotation.sin| ≤ 1 ∧
+    |r.width * r.rotation.sin| + |r.height * r.rotation.cos| ≤ 1 := by
+  have h00 := corner hr (x := 0) (y := 0) (by norm_num) (by norm_num)
+  have h10 := corner hr (x := 1) (y := 0) (by norm_num) (by norm_num)
+  have h01 := corner hr (x := 0) (y := 1) (by norm_num) (by norm_num)
+  have h11 := corner hr (x := 1) (y := 1) (by norm_num) (by norm_num)
+  simp only [unitSquare, Set.mem_ofPred_eq, rigidMotion, scale,
+    mul_zero, mul_one, zero_mul, sub_zero, add_zero] at h00 h10 h01 h11
+  have hh := span r.start.1 (r.width * r.rotation.cos) (-(r.height * r.rotation.sin))
+    ⟨h00.1, h00.2.1⟩ ⟨h10.1, h10.2.1⟩
+    (by simpa only [sub_eq_add_neg] using And.intro h01.1 h01.2.1)
+    (by simpa only [sub_eq_add_neg] using And.intro h11.1 h11.2.1)
+  have hv := span r.start.2 (r.width * r.rotation.sin) (r.height * r.rotation.cos)
+    ⟨h00.2.2.1, h00.2.2.2⟩ ⟨h10.2.2.1, h10.2.2.2⟩
+    ⟨h01.2.2.1, h01.2.2.2⟩ ⟨h11.2.2.1, h11.2.2.2⟩
+  exact ⟨by simpa only [abs_neg] using hh, hv⟩
+
+private theorem smaller_zero {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hba : b ≤ a)
+    (hn : a^2 + b^2 = 1) (h : a + b / 2 ≤ 1) : b = 0 := by
+  have hc : 0 ≤ a + b / 2 := by linarith
+  have hs : (a + b / 2) ^ 2 ≤ 1 := by nlinarith [mul_nonneg (sub_nonneg.mpr h) hc]
+  have hm : b*b ≤ a*b := mul_le_mul_of_nonneg_right hba hb
+  nlinarith [sq_nonneg b]
+
+/-- The first reciprocal rectangle cannot be contained in the unit square at a
+non-axis-aligned angle. The argument uses only its own containment. -/
+theorem first_axis_aligned (c : Configuration)
+    (hc : (c.rect 0).toSet ⊆ unitSquare) :
+    (c.rect 0).rotation.sin = 0 ∨ (c.rect 0).rotation.cos = 0 := by
+  let θ := (c.rect 0).rotation
+  have hw : (c.rect 0).width = 1 := by norm_num [c.rect_width]
+  have hh : (c.rect 0).height = 1/2 := by norm_num [c.rect_height]
+  have hp := projections hc
+  rw [hw, hh] at hp
+  simp only [one_mul, abs_mul, abs_of_nonneg (show 0 ≤ (1/2 : ℝ) by norm_num)] at hp
+```

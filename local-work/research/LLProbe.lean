@@ -1,0 +1,26 @@
+import Mathlib
+open Topology
+variable (p : ℕ) [Fact p.Prime]
+#check @Units.isOpenMap_val
+#check @Subgroup.isOpen_of_mem_nhds
+#check @MonoidHom.liftOfSurjective
+#check @MonoidHom.liftOfSurjective_comp
+#check @MonoidHom.liftOfSurjective_apply
+#check @MonoidHom.cancel_right
+#check @Metric.isOpen_iff
+#check @PadicInt.pow_p_dvd_int_iff
+#check @Nat.coprime_pow_right_iff
+#check @ZMod.natCast_zmod_val
+#check @Units.map
+#check @MonoidHom.kerLift
+#check @Subgroup.isOpen_mono
+#check @Metric.ball_mem_nhds
+#check @Units.continuous_val
+#check @Metric.isOpen_ball
+#check @pow_le_pow_of_le_one
+#check @ZMod.val_natCast
+#check @Nat.Prime.coprime_iff_not_dvd
+#check @IsUnit.unit_spec
+#check @MonoidHom.mem_ker
+#check @Set.mem_image_of_mem
+#check @Nat.Coprime.coprime_dvd_right

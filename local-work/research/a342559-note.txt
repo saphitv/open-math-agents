@@ -1,0 +1,22 @@
+DONE: The statement passed the project checker. The following calibration gives the exact radius and density for n=2 using antipodal centers; Lean verified it without sorry. The same density formula at the triangle, tetrahedron, and octahedron radii reproduces the listed 0.30000, 0.36364, and 0.42857. The conjecture about records after 48 is open. In namespace OMA.S_oeis_a342559:
+theorem two_ball_radius : packingRadius 2 = 1 := by
+  unfold packingRadius
+  apply IsGreatest.csSup_eq
+  constructor
+  · refine ⟨⟨by norm_num, le_rfl⟩, ?_⟩
+    let u : EuclideanSpace ℝ (Fin 3) := EuclideanSpace.single 0 1
+    have hn : ‖u‖ = 1 := by simp [u, EuclideanSpace.single]
+    have hd : dist u (-u) = 2 := by
+      rw [dist_eq_norm, sub_neg_eq_add, ← two_smul ℝ u, norm_smul, hn]
+      norm_num
+    refine ⟨fun i => if i = 0 then u else -u, ?_, ?_⟩
+    · intro i
+      by_cases hi : i = 0 <;> simp [hi, hn]
+    · intro i j hij
+      fin_cases i <;> fin_cases j <;> simp_all [dist_comm]
+  · intro r hr
+    exact hr.1.2
+
+theorem two_ball_density : shellDensity 2 = 1 / 4 := by
+  norm_num [shellDensity, two_ball_radius]
+

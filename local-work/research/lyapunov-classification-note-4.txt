@@ -1,0 +1,47 @@
+DONE: Scalar stability and local attraction extension, 4/4. Append after notes #700480 and #700481, removing the note headers.
+
+/-- Every locally asymptotically stable complete scalar ODE admits the same
+classical Lyapunov function x², strictly decreasing along each nearby nonzero orbit. -/
+theorem scalar_local_quadratic_converse (P : ScalarFlow) (f : ℝ → ℝ) (hf : Continuous f)
+    (ode : ∀ x t, HasDerivAt (fun s => P.run s x) (f (P.run t x)) t)
+    (rest : ∀ x, f x = 0 → ∀ t, P.run t x = x) :
+    ((Stable P ∧ LocallyAttracts P) ↔
+      ∃ r : ℝ, 0 < r ∧ ∀ x : ℝ, |x| < r → x ≠ 0 → x * f x < 0) ∧
+    ((Stable P ∧ LocallyAttracts P) ↔
+      ∃ r : ℝ, 0 < r ∧ ∀ x : ℝ, |x| < r → x ≠ 0 →
+        StrictAnti (fun t => P.run t x ^ 2)) := by
+  have direction := scalar_direction P f hf ode rest
+  have sign := scalar_local_converse_of_direction P f direction rest
+  refine ⟨sign,sign.trans ⟨?_,?_⟩⟩
+  · rintro ⟨r,hr,h⟩
+    refine ⟨r,hr,?_⟩
+    intro x hx hn s t hst
+    apply sq_lt_sq.mpr
+    rcases lt_or_gt_of_ne hn with xn | xp
+    · have mono := (direction x).1 (by nlinarith [h x hx hn])
+      have neg (u : ℝ) : P.run u x < 0 := P.fixed u ▸ (P.ordered u) xn
+      rw [abs_of_neg (neg t),abs_of_neg (neg s),neg_lt_neg_iff]
+      exact mono hst
+    · have anti := (direction x).2 (by nlinarith [h x hx hn])
+      have pos (u : ℝ) : 0 < P.run u x := P.fixed u ▸ (P.ordered u) xp
+      rw [abs_of_pos (pos t),abs_of_pos (pos s)]
+      exact anti hst
+  · rintro ⟨r,hr,h⟩
+    refine ⟨r,hr,?_⟩
+    intro x hx hn
+    have energy := h x hx hn
+    have hd : HasDerivAt (fun t => P.run t x ^ 2) (2 * (x * f x)) 0 := by
+      simpa! only [Nat.cast_ofNat,Nat.add_one_sub_one,pow_one,mul_assoc,P.start] using
+        (ode x 0).fun_pow 2
+    have le := energy.antitone.deriv_nonpos (x := 0)
+    rw [hd.deriv] at le
+    have fn : f x ≠ 0 := by
+      intro hz
+      have hh := energy (show (0:ℝ) < 1 by norm_num)
+      simp only [rest x hz,lt_self_iff_false] at hh
+    exact lt_of_le_of_ne (by linarith) (mul_ne_zero hn fn)
+
+end ScalarLyapunov
+
+#print axioms ScalarLyapunov.stable_iff_barriers
+#print axioms ScalarLyapunov.scalar_local_quadratic_converse

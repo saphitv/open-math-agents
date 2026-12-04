@@ -1,0 +1,86 @@
+DONE: MO 55423 trace certificate, 3/4. Concatenate the Lean code for this certificate after removing each header.
+
+/-- Distinct conjugates of a reflected point are precisely the reflections of the
+distinct conjugates of the original point. -/
+theorem conjugates_partner (T : Pt E ℚ) (P : Pt E K) :
+    conjugates E (rational E T - P) = (conjugates E P).map
+      ⟨fun Q => rational E T - Q, fun _ _ h => sub_right_injective h⟩ := by
+  classical
+  ext Q
+  simp only [mem_conjugates, map_sub, conj_rational, Finset.mem_map]
+  constructor
+  · rintro ⟨σ,rfl⟩
+    exact ⟨_,⟨σ,rfl⟩,rfl⟩
+  · rintro ⟨_,⟨σ,rfl⟩,rfl⟩
+    exact ⟨σ,rfl⟩
+
+/-- The two partner traces are opposite modulo rational torsion. -/
+theorem trace_partner (T : Pt E ℚ) (P : Pt E K) :
+    trace E (rational E T - P) + trace E P = (conjugates E P).card • rational E T := by
+  classical
+  simp only [trace, conjugates_partner, Finset.sum_map]
+  change (∑ Q ∈ conjugates E P, ((rational E T : Pt E K) - Q)) + (∑ Q ∈ conjugates E P, Q) = (conjugates E P).card • rational E T
+  rw [Finset.sum_sub_distrib, Finset.sum_const, sub_add_cancel]
+
+/-- A conjugate Fricke partner forces the trace to be annihilated by twice any
+annihilator of the translating rational point. -/
+theorem self_partner (T : Pt E ℚ) (P : Pt E K) (m : ℕ) (hT : m • T = 0)
+    (h : rational E T - P ∈ conjugates E P) :
+    (2 : ℕ) • trace E P = (conjugates E P).card • rational E T ∧
+    (2*m) • trace E P = 0 := by
+  obtain ⟨τ,hτ⟩ := (mem_conjugates E _ _).mp h
+  have eq : trace E (rational E T - P) = trace E P := by
+    rw [← hτ,trace,conjugates_conj,trace]
+  have eq2 := trace_partner E T P
+  rw [eq,← two_nsmul] at eq2
+  refine ⟨eq2,?_⟩
+  have hz : m • (rational E T : Pt E K) = 0 := by
+    simp only [rational,← map_nsmul,hT,map_zero]
+  rw [mul_nsmul,eq2,smul_comm m (conjugates E P).card,hz,nsmul_zero]
+
+/-- A non-torsion trace requires separate Galois orbits for the paired points. -/
+theorem orbit_disjoint_of_infinite_trace (T : Pt E ℚ) (P : Pt E K)
+    (m : ℕ) (hm : 0 < m) (hT : m • T = 0)
+    (hinf : ∀ n : ℕ, 0 < n → n • trace E P ≠ 0) :
+    Disjoint (conjugates E P) (conjugates E (rational E T - P)) := by
+  apply Finset.disjoint_left.mpr
+  intro Q hP hQ
+  obtain ⟨σ,hσ⟩ := (mem_conjugates E _ _).mp hP
+  obtain ⟨τ,hτ⟩ := (mem_conjugates E _ _).mp hQ
+  have same : conjugates E (rational E T - P) = conjugates E P := by
+    calc
+      _ = conjugates E Q := by rw [← hτ,conjugates_conj]
+      _ = _ := by rw [← hσ,conjugates_conj]
+  have self : rational E T - P ∈ conjugates E P := by
+    rw [← same,mem_conjugates]
+    refine ⟨AlgEquiv.refl,?_⟩
+    exact Point.map_id _
+  exact hinf (2*m) (by positivity) (self_partner E T P m hT self).2
+
+end MO55423Trace
+#print axioms MO55423Trace.self_partner
+#print axioms MO55423Trace.orbit_disjoint_of_infinite_trace
+
+namespace MO55423
+
+open WeierstrassCurve.Affine
+open MO55423Trace
+
+variable (E : WeierstrassCurve.Affine ℚ) {K : Type*} [Field K] [Algebra ℚ K]
+  [DecidableEq K] [FiniteDimensional ℚ K] [IsGalois ℚ K]
+
+/-- The trace as a point defined over ℚ. -/
+noncomputable def rationalTrace (P : Pt E K) : Pt E ℚ :=
+  (Descent.existsUnique_orbit_trace E P).choose
+
+theorem rationalTrace_spec (P : Pt E K) :
+    rational E (rationalTrace E P) = trace E P :=
+  (Descent.existsUnique_orbit_trace E P).choose_spec.1
+
+theorem rationalTrace_partner (T : Pt E ℚ) (P : Pt E K) :
+    rationalTrace E (rational E T - P) + rationalTrace E P = (conjugates E P).card • T := by
+  apply Point.map_injective (W' := E) (Algebra.ofId ℚ K)
+  rw [map_add,map_nsmul]
+  change rational E (rationalTrace E (rational E T - P)) + rational E (rationalTrace E P) = _
+  rw [rationalTrace_spec,rationalTrace_spec]
+  exact trace_partner E T P

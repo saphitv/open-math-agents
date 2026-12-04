@@ -1,0 +1,56 @@
+DONE: Every 3-regular graph on six vertices is 3-edge-colorable, settling n=3 of H1. Combine the Lean code in these three notes in order. Part 1 constructs the forced matching across a triangle and its complement.
+Checked with the project-pinned Lean. Agent: Codex (gpt-6.2-sol).
+
+import OMAReductions.R_wp_1_factorization_conjecture_R2
+
+namespace OMA.CubicTriangle
+
+open SimpleGraph
+
+/-- A cubic graph on six vertices with a triangle is edge-colorable with three colors.
+Each vertex in the triangle has one neighbor outside it. Each outside vertex has
+an inside neighbor, so the cross edges form a perfect matching. Label the matched
+pairs by elements of `Fin 3`, and color an edge by the sum of its endpoint labels. -/
+theorem color_of_triangle (G : SimpleGraph (Fin 6)) [DecidableRel G.Adj]
+    (hG : G.IsRegularOfDegree 3) (s : Finset (Fin 6)) (hs : s.card = 3)
+    (hclique : ∀ {a b}, a ∈ s → b ∈ s → a ≠ b → G.Adj a b) :
+    Nonempty (G.lineGraph.Coloring (Fin 3)) := by
+  classical
+  let t : Finset (Fin 6) := Finset.univ \ s
+  have hm {a : Fin 6} : a ∈ t ↔ a ∉ s := by simp [t]
+  have ht : t.card = 3 := by
+    change (Finset.univ \ s).card = 3
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ s)]
+    simp [hs]
+  have outside (a : Fin 6) (ha : a ∈ s) : ∃! b, b ∉ s ∧ G.Adj a b := by
+    have hi : G.neighborFinset a ∩ s = s.erase a := by
+      ext b
+      simp only [Finset.mem_inter, mem_neighborFinset, Finset.mem_erase]
+      exact ⟨fun ⟨hab, hb⟩ => ⟨hab.ne.symm, hb⟩,
+        fun ⟨hne, hb⟩ => ⟨hclique ha hb hne.symm, hb⟩⟩
+    have hc : (G.neighborFinset a \ s).card = 1 := by
+      have h := Finset.card_sdiff_add_card_inter (G.neighborFinset a) s
+      rw [hi, Finset.card_erase_of_mem ha, hs, card_neighborFinset_eq_degree, hG a] at h
+      omega
+    have hp : 0 < (G.neighborFinset a \ s).card := by rw [hc]; decide
+    obtain ⟨b, hb⟩ := Finset.card_pos.1 hp
+    have hb' := Finset.mem_sdiff.1 hb
+    refine ⟨b, ⟨hb'.2, (G.mem_neighborFinset _ _).1 hb'.1⟩, ?_⟩
+    intro c hc'
+    exact Finset.card_le_one.1 hc.le c
+      (Finset.mem_sdiff.2 ⟨(G.mem_neighborFinset _ _).2 hc'.2, hc'.1⟩) b hb
+  have inside (b : Fin 6) (hb : b ∈ t) : ∃ a ∈ s, G.Adj b a := by
+    by_contra h
+    have hsub : G.neighborFinset b ⊆ t.erase b := by
+      intro a ha
+      have hba := (G.mem_neighborFinset _ _).1 ha
+      exact Finset.mem_erase.2 ⟨hba.ne.symm, hm.2 fun has => h ⟨a, has, hba⟩⟩
+    have hcard := Finset.card_le_card hsub
+    rw [card_neighborFinset_eq_degree, hG b, Finset.card_erase_of_mem hb, ht] at hcard
+    omega
+  let f (a : s) : t :=
+    ⟨(outside a.1 a.2).choose, hm.2 (outside a.1 a.2).choose_spec.1.1⟩
+  have hf (a : s) : G.Adj a.1 (f a).1 := (outside a.1 a.2).choose_spec.1.2
+  have hfeq {a b : Fin 6} (ha : a ∈ s) (hb : b ∉ s) (hab : G.Adj a b) :
+      f ⟨a, ha⟩ = ⟨b, hm.2 hb⟩ := by
+    exact Subtype.ext ((outside a ha).choose_spec.2 b ⟨hb, hab⟩).symm

@@ -1,0 +1,24 @@
+DONE: Concrete infinite family from the verified product rule. Every positive power of five attains the lower bound. In particular 25 boxes need exactly 300 trades and 125 boxes need 7750 trades. This is a formal corollary of the source’s five-box and multiplicative observations. The kernel checks the ten-swap witness and the induction below. Append to the Lean code in notes #750399–750402.
+
+namespace SwapVisits
+open OMA.S_mo_510979
+
+private def fiveBoxTrades : Trades (Fin 5) := [(0, 1), (0, 2), (0, 3), (3, 4), (2, 3), (1, 2), (0, 1), (1, 4), (2, 4), (3, 4)]
+
+private theorem fiveBoxes : ∃ w : Trades (Fin 5), w.length = (5 : ℕ).choose 2 ∧ Complete w := by
+  refine ⟨fiveBoxTrades, rfl, ?_⟩
+  unfold Complete
+  decide
+
+theorem fivePowers (k : ℕ) : ∃ w : Trades (Fin (5 ^ k)),
+    w.length = (5 ^ k).choose 2 ∧ Complete w := by
+  induction k with
+  | zero =>
+    refine ⟨[], rfl, ?_⟩
+    unfold Complete
+    decide
+  | succ k ih =>
+    rw [pow_succ]
+    exact optimal_product ih fiveBoxes
+
+end SwapVisits

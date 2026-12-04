@@ -1,0 +1,63 @@
+DONE: Kernel-checked full proof, piece 3/5. Polynomial identities, their reversals, and disk estimates. Concatenate the pieces in order.
+
+set_option maxHeartbeats 6000000 in
+private theorem inner_identity (b x z : ℂ) :
+    innerNumerator z * innerScaleDenom b x = innerPoly b x z * innerReverseDenom b x z - innerReversePoly b x z * innerDenom b x z := by
+  unfold innerNumerator innerScaleDenom innerPoly innerReverseDenom innerReversePoly innerDenom innerCoeff0 innerCoeff1 innerCoeff2 innerCoeff3 middleFactor
+  ring
+private theorem inner_reverse_denom (b x z : ℂ) (hz : z ≠ 0) :
+    innerReverseDenom b x z = z^4 * innerDenom b x z⁻¹ := by
+  unfold innerReverseDenom innerDenom
+  field_simp
+private theorem inner_reverse_poly (b x z : ℂ) (hz : z ≠ 0) :
+    innerReversePoly b x z = z^3 * innerPoly b x z⁻¹ := by
+  unfold innerReversePoly innerPoly
+  field_simp
+  ring
+set_option maxHeartbeats 6000000 in
+private theorem outer_identity (x z : ℂ) :
+    outerNumerator x z * outerScaleDenom x = outerPoly x z * outerReverseDenom x z - outerReversePoly x z * outerDenom x z := by
+  unfold outerNumerator outerScaleDenom outerPoly outerReverseDenom outerReversePoly outerDenom outerCoeff0 outerCoeff1 outerCoeff2 outerCoeff3 outerCoeff4 middleFactor
+  ring
+private theorem outer_reverse_denom (x z : ℂ) (hz : z ≠ 0) :
+    outerReverseDenom x z = z^5 * outerDenom x z⁻¹ := by
+  unfold outerReverseDenom outerDenom
+  field_simp
+private theorem outer_reverse_poly (x z : ℂ) (hz : z ≠ 0) :
+    outerReversePoly x z = z^4 * outerPoly x z⁻¹ := by
+  unfold outerReversePoly outerPoly
+  field_simp
+  ring
+
+private theorem tiny_mul {x z : ℂ} (hx : ‖x‖ < 1/10) (hz : ‖z‖ ≤ 2) : ‖x*z‖ < 1/4 := by
+  rw [norm_mul]
+  calc
+    _ ≤ (1/10 : ℝ)*2 := mul_le_mul hx.le hz (norm_nonneg _) (by norm_num)
+    _ < _ := by norm_num
+
+private theorem tiny_sq {x : ℂ} (hx : ‖x‖ < 1/10) : ‖x^2‖ < 1/10 := by
+  rw [norm_pow]
+  calc
+    _ ≤ (1/10 : ℝ)^2 := by gcongr
+    _ < _ := by norm_num
+
+private theorem x_factors {x : ℂ} (hx : ‖x‖ < 1/10) :
+    x-1 ≠ 0 ∧ x+1 ≠ 0 ∧ x^2+1 ≠ 0 ∧ x^2+x+1 ≠ 0 := by
+  have hh := tiny_sq hx
+  refine ⟨fun h => (small_one (by linarith : ‖x‖ < 1)) (by linear_combination -h), ?_, ?_, ?_⟩
+  · rw [add_comm x 1]; exact small_add (a := x) (by linarith)
+  · rw [add_comm (x^2) 1]; exact small_add (a := x^2) (by linarith)
+  · have he := norm_add_le (x^2) x
+    rw [add_comm (x^2+x) 1]; exact small_add (a := x^2+x) (by linarith)
+
+private theorem inner_denom_ne {b x z : ℂ} (hb : ‖b‖ = radius) (hx : ‖x‖ < 1/10) (hz : ‖z‖ ≤ 2) :
+    innerDenom b x z ≠ 0 := by
+  have h := tiny_mul hx hz
+  exact mul_ne_zero (mul_ne_zero (small_one (by rw [norm_mul,hb]; dsimp [radius]; linarith))
+    (away (by rw [hb]; dsimp [radius]; linarith))) (pow_ne_zero _ (small_one (by linarith)))
+
+private theorem outer_denom_ne {x z : ℂ} (hx : ‖x‖ < 1/10) (hz : ‖z‖ ≤ 2) : outerDenom x z ≠ 0 := by
+  have h := tiny_mul hx hz
+  have hs := tiny_mul (tiny_sq hx) hz
+  exact mul_ne_zero (mul_ne_zero (pow_ne_zero _ (small_one (by linarith)))
+    (small_add (by linarith))) (pow_ne_zero _ (small_one (by linarith)))

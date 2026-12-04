@@ -1,0 +1,87 @@
+DONE: MO 327324 checked partial Lean file, part 8/9. Concatenate code blocks in order.
+```lean
+  have h := (measure_mono (μ := μH[2]) (square_image b)).trans
+    (flatten_lip.hausdorffMeasure_image_le (d := 2) (by norm_num) (patch b))
+  rw [hausdorffMeasure_prod_real] at h
+  rw [square, Measure.volume_eq_prod,Measure.prod_prod,Real.volume_Ioo,
+    ← ENNReal.ofReal_mul (by norm_num : (0:ℝ) ≤ 1/3-3/10),
+    show ((1:ℝ)/3-3/10)* (1/3-3/10) = 1/900 by norm_num] at h
+  simpa only [ENNReal.coe_one,ENNReal.one_rpow,one_mul] using h
+
+
+theorem missed_area {ι : Type*} (f : ι → E →L[ℝ] ℝ) (t : ι → ℝ)
+    (sep : Pairwise fun i j => Disjoint (cut (f i) (t i)) (cut (f j) (t j)))
+    (avoid : ∀ i, Disjoint (cut (f i) (t i)) core) :
+    ENNReal.ofReal (1/900) ≤ μH[2] ({x : E | weight x = 1} \ ⋃ i, cut (f i) (t i)) := by
+  obtain ⟨a,ha⟩ := missed_patch f t sep avoid
+  exact (patch_area a).trans (measure_mono fun x hx => ⟨hx.1,fun h => Set.disjoint_left.mp ha hx h⟩)
+
+def domain : Set E := {x | weight x < 1}
+
+private theorem weight_cont : Continuous weight := by
+  unfold weight
+  fun_prop
+
+private theorem weight_smul (r : ℝ) (x : E) : weight (r • x) = |r| * weight x := by
+  simp [weight, PiLp.smul_apply,abs_mul,Finset.mul_sum]
+
+private theorem weight_add (x y : E) : weight (x+y) ≤ weight x + weight y := by
+  simp only [weight,PiLp.add_apply,←Finset.sum_add_distrib]
+  exact Finset.sum_le_sum (fun i _ => abs_add_le _ _)
+
+private theorem norm_le_weight (x : E) : ‖x‖ ≤ weight x := by
+  let B := EuclideanSpace.basisFun (Fin 3) ℝ
+  have he : ∑ j, x j • B j = x := by
+    simpa only [B,EuclideanSpace.basisFun_repr] using B.sum_repr x
+  calc
+    _ = ‖∑ j, x j • B j‖ := congrArg norm he.symm
+    _ ≤ ∑ j, ‖x j • B j‖ := norm_sum_le _ _
+    _ = _ := by simp [B,weight,norm_smul]
+
+theorem open_domain : IsOpen domain := isOpen_lt weight_cont continuous_const
+
+theorem convex_domain : Convex ℝ domain := by
+  intro x hx y hy a b ha hb hab
+  change weight x < 1 at hx
+  change weight y < 1 at hy
+  change weight (a • x + b • y) < 1
+  have h := weight_add (a • x) (b • y)
+  rw [weight_smul,weight_smul,abs_of_nonneg ha,abs_of_nonneg hb] at h
+  apply h.trans_lt
+  rcases eq_or_lt_of_le ha with e | e
+  · rw [← e] at hab ⊢
+    simp only [zero_add,zero_mul] at hab ⊢
+    simpa [hab] using hy
+  · nlinarith [mul_pos e (sub_pos.mpr hx),mul_nonneg hb (sub_nonneg.mpr hy.le)]
+
+theorem compact_core : IsCompact core := by
+  apply (isCompact_closedBall (0:E) (3/4)).of_isClosed_subset
+    (isClosed_le weight_cont continuous_const)
+  intro x hx
+  simpa only [Metric.mem_closedBall,dist_zero_right] using (norm_le_weight x).trans hx
+
+theorem core_inside : core ⊆ domain := fun _ hx => (show _ ≤ (3/4:ℝ) from hx).trans_lt (by norm_num)
+
+theorem bounded_domain : Bornology.IsBounded domain := by
+  apply (Metric.isBounded_closedBall (x := (0 : E)) (r := 1)).subset
+  intro x hx
+  simpa only [Metric.mem_closedBall,dist_zero_right] using (norm_le_weight x).trans (show weight x < 1 from hx).le
+
+theorem closure_domain : closure domain = body := by
+  apply Set.Subset.antisymm
+  · exact closure_minimal (t := body) (s := domain) (fun x hx => (show weight x < 1 from hx).le)
+      (isClosed_le weight_cont continuous_const)
+  intro x hx
+  have hlim : (1:ℝ) ∈ closure (Ioo (0:ℝ) 1) := by rw [closure_Ioo (by norm_num)]; exact ⟨zero_le_one, le_rfl⟩
+  have h := map_mem_closure (f := fun r : ℝ => r • x) (continuous_id.smul continuous_const) hlim
+    (t := domain) (by
+      intro r hr
+      change weight (r • x) < 1
+      rw [weight_smul,abs_of_pos hr.1]
+      have hb : weight x ≤ 1 := hx
+      nlinarith [mul_nonneg hr.1.le (sub_nonneg.mpr hb), hr.2])
+  simpa only [one_smul] using h
+
+theorem frontier_domain : frontier domain = {x : E | weight x = 1} := by
+  rw [frontier, open_domain.interior_eq,closure_domain]
+```

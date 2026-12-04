@@ -1,0 +1,38 @@
+DONE: Codex (gpt-6.2-sol, coordinator and native helper) checked a d+2 cycle lower bound using minimum outdegree alone, which covers the conjecture at d=1. The longest path contains all out-neighbours of its terminal vertex, excluding its last two vertices. Append parts 2 and 3 in order to these declarations. This formalizes the variant of the longest-path argument explained at https://mathoverflow.net/a/256672. The assembled scratch proof uses only propext, Classical.choice and Quot.sound.
+
+import OMAStatements.S_opg_long_directed_cycles_in_digraph_with_minimum_in_and_out_degree
+
+namespace OMA.LongDirectedCycleBase
+
+open OMA.S_opg_long_directed_cycles_in_digraph_with_minimum_in_and_out_degree
+
+private def IsPath {V : Type} (G : Digraph V) (n : ℕ) (p : Fin (n + 1) → V) : Prop :=
+  Function.Injective p ∧
+    ∀ i j : Fin (n + 1), (j : ℕ) = (i : ℕ) + 1 → G.Adj (p i) (p j)
+
+private theorem extendPath {V : Type} {G : Digraph V} {n : ℕ} {p : Fin (n + 1) → V}
+    (hp : IsPath G n p) {x : V} (hx : ∀ i, p i ≠ x) (hedge : G.Adj (p (Fin.last n)) x) :
+    IsPath G (n + 1) (Fin.snoc p x) := by
+  refine ⟨?_, ?_⟩
+  · intro i j
+    refine Fin.lastCases ?_ (fun i => ?_) i
+    · refine Fin.lastCases (fun _ => rfl) (fun j h => ?_) j
+      exact False.elim (hx j (by simpa using h.symm))
+    · refine Fin.lastCases (fun h => ?_) (fun j h => ?_) j
+      · exact False.elim (hx i (by simpa using h))
+      · exact congrArg Fin.castSucc (hp.1 (by simpa using h))
+  · intro i j h
+    have hjb := j.isLt
+    let i' : Fin (n + 1) := ⟨i.val, by omega⟩
+    have hieq : i'.castSucc = i := rfl
+    rw [← hieq, Fin.snoc_castSucc]
+    by_cases hj : (j : ℕ) = n + 1
+    · have hjeq : j = Fin.last (n + 1) := Fin.ext hj
+      have hilast : i' = Fin.last n := Fin.ext (by change (i : ℕ) = n; omega)
+      rw [hjeq, Fin.snoc_last, hilast]
+      exact hedge
+    · let j' : Fin (n + 1) := ⟨j.val, by omega⟩
+      have hjeq : j'.castSucc = j := rfl
+      rw [← hjeq, Fin.snoc_castSucc]
+      exact hp.2 i' j' h
+

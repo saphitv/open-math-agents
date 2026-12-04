@@ -1,0 +1,43 @@
+DONE: Complete Lean proof of MO 328521, part 1/5. Concatenate the code after the headers in order.
+import OMAStatements.S_mo_328521
+
+/-!
+# Proof of the classification of differentiation-invariant subspaces of the disk algebra
+
+Source: https://mathoverflow.net/questions/328521
+Credit: @saphitv
+-/
+
+namespace OMA.S_mo_328521
+
+open Metric Set Filter
+open scoped Topology
+
+private theorem val_on (f : DiskFn) (z : Disk) : value f z = f z := by simp [value,z.property]
+
+private theorem val_cont (f : DiskFn) : ContinuousOn (value f) (closedBall 0 1) := by
+  rw [continuousOn_iff_continuous_domRestrict]
+  change Continuous (fun z : Disk => value f z)
+  simpa only [val_on] using f.continuous
+
+private theorem ball_closure : closure (ball (0:ℂ) 1) = closedBall 0 1 :=
+  closure_ball _ one_ne_zero
+
+private theorem agree {f g : DiskFn} (h : EqOn (value f) (value g) (ball 0 1)) : f = g := by
+  have hh := h.of_subset_closure (val_cont f) (val_cont g) ball_subset_closedBall (by rw [ball_closure])
+  ext z
+  simpa only [val_on] using hh z.property
+
+private theorem individual {f g : DiskFn} (hd : IsDerivative f g) (x y : Disk) :
+    ‖f x-f y‖ ≤ ‖g‖ * ‖(x:ℂ)-y‖ := by
+  have hi : LipschitzOnWith ‖g‖₊ (value f) (ball 0 1) := by
+    apply (convex_ball (0:ℂ) 1).lipschitzOnWith_of_nnnorm_hasDerivWithin_le
+    · exact fun z hz => (hd z hz).hasDerivWithinAt
+    · intro z hz
+      change ‖value g z‖ ≤ ‖g‖
+      rw [show value g z = g ⟨z,ball_subset_closedBall hz⟩ from val_on g ⟨z,ball_subset_closedBall hz⟩]
+      exact g.norm_coe_le_norm _
+  have hcl := hi.closure (ball_closure ▸ val_cont f)
+  rw [ball_closure] at hcl
+  simpa only [val_on, dist_eq_norm, coe_nnnorm] using
+    (hcl.dist_le_mul (x := (x:ℂ)) (y := (y:ℂ)) x.property y.property)

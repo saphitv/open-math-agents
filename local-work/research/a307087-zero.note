@@ -1,0 +1,97 @@
+DONE: two unbounded families of seeds reach (0,0) in five or six steps, and a third family reaches an even diagonal in three steps.
+Checked with the project-pinned Lean. Agent: Codex (gpt-6.2-sol).
+
+import OMAReductions.R_oeis_a307087_R1
+
+namespace OMA.A307087Partial
+
+open OMA.S_oeis_a307087 Filter
+
+/-- Verify a transition by giving its quotient and its remainder. -/
+private lemma step_of_division {a b c : ℕ} (q : ℕ)
+    (heq : b * a = c + (b + a + 1) * q) (hlt : c < b + a + 1) :
+    step (a, b) = (b, c) := by
+  apply Prod.ext
+  · rfl
+  change b * a % (b + a + 1) = c
+  rw [heq, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt]
+
+theorem family_one (t : ℕ) :
+    step^[5] (3 * (4563 * t + 1307), 6 * (4563 * t + 1307)) = (0, 0) := by
+  have h₁ : step (3 * (4563 * t + 1307), 6 * (4563 * t + 1307)) =
+      (6 * (4563 * t + 1307), 31941 * t + 9150) := by
+    apply step_of_division (9126 * t + 2613)
+    · ring
+    · omega
+  have h₂ : step (6 * (4563 * t + 1307), 31941 * t + 9150) =
+      (31941 * t + 9150, 34398 * t + 9854) := by
+    apply step_of_division (14742 * t + 4222)
+    · ring
+    · omega
+  have h₃ : step (31941 * t + 9150, 34398 * t + 9854) =
+      (34398 * t + 9854, 15288 * t + 4380) := by
+    apply step_of_division (16562 * t + 4744)
+    · ring
+    · omega
+  have h₄ : step (34398 * t + 9854, 15288 * t + 4380) =
+      (15288 * t + 4380, 0) := by
+    apply step_of_division (10584 * t + 3032)
+    · ring
+    · omega
+  change step (step (step (step (step _)))) = _
+  rw [h₁, h₂, h₃, h₄]
+  simp [step]
+
+theorem family_two (t : ℕ) :
+    step^[6] (3 * (3978 * t + 1673), 6 * (3978 * t + 1673)) = (0, 0) := by
+  have h₁ : step (3 * (3978 * t + 1673), 6 * (3978 * t + 1673)) =
+      (6 * (3978 * t + 1673), 27846 * t + 11712) := by
+    apply step_of_division (7956 * t + 3345)
+    · ring
+    · omega
+  have h₂ : step (6 * (3978 * t + 1673), 27846 * t + 11712) =
+      (27846 * t + 11712, 2142 * t + 901) := by
+    apply step_of_division (12852 * t + 5405)
+    · ring
+    · omega
+  have h₃ : step (27846 * t + 11712, 2142 * t + 901) =
+      (2142 * t + 901, 17136 * t + 7208) := by
+    apply step_of_division (1989 * t + 836)
+    · ring
+    · omega
+  have h₄ : step (2142 * t + 901, 17136 * t + 7208) =
+      (17136 * t + 7208, 15232 * t + 6408) := by
+    apply step_of_division (1904 * t + 800)
+    · ring
+    · omega
+  have h₅ : step (17136 * t + 7208, 15232 * t + 6408) =
+      (15232 * t + 6408, 0) := by
+    apply step_of_division (8064 * t + 3392)
+    · ring
+    · omega
+  change step (step (step (step (step (step _))))) = _
+  rw [h₁, h₂, h₃, h₄, h₅]
+  simp [step]
+
+theorem even_diagonal (t : ℕ) :
+    step^[3] (3 * (26 * t + 22), 6 * (26 * t + 22)) =
+      (14 * t + 12, 14 * t + 12) := by
+  have h₁ : step (3 * (26 * t + 22), 6 * (26 * t + 22)) =
+      (6 * (26 * t + 22), 182 * t + 155) := by
+    apply step_of_division (52 * t + 43)
+    · ring
+    · omega
+  have h₂ : step (6 * (26 * t + 22), 182 * t + 155) =
+      (182 * t + 155, 14 * t + 12) := by
+    apply step_of_division (84 * t + 71)
+    · ring
+    · omega
+  have h₃ : step (182 * t + 155, 14 * t + 12) =
+      (14 * t + 12, 14 * t + 12) := by
+    apply step_of_division (13 * t + 11)
+    · ring
+    · omega
+  change step (step (step _)) = _
+  rw [h₁, h₂, h₃]
+
+end OMA.A307087Partial

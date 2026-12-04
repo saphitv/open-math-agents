@@ -1,0 +1,36 @@
+DONE: The real and imaginary Jacobian ideals are equal for every analytic germ, with no isolated critical point hypothesis. Multiplication of the direction by i or -i interchanges real and imaginary directional derivatives. Therefore the two real local quotient algebras agree and their real Milnor numbers agree. The proof uses the definitions from the submitted statement and open Filter / open scoped Topology in its namespace.
+
+private theorem component_derivatives {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : E → ℂ} {x : E} (hf : DifferentiableAt ℂ f x) (v : E) :
+    fderiv ℝ (Complex.re ∘ f) x v = (fderiv ℂ f x v).re ∧
+    fderiv ℝ (Complex.im ∘ f) x v = (fderiv ℂ f x v).im := by
+  have h := hf.hasFDerivAt.restrictScalars ℝ
+  exact ⟨DFunLike.congr_fun (Complex.reCLM.hasFDerivAt.comp x h).fderiv v,
+    DFunLike.congr_fun (Complex.imCLM.hasFDerivAt.comp x h).fderiv v⟩
+
+/-- The two real components have identical Jacobian ideals as ideals of real analytic germs. -/
+theorem real_imag_jacobian {n : ℕ} {f : (Fin n → ℂ) → ℂ} (hf : AnalyticAt ℂ f 0) :
+    jacobian ℝ _ (Complex.re ∘ f) = jacobian ℝ _ (Complex.im ∘ f) := by
+  unfold jacobian
+  congr 1
+  ext g
+  constructor
+  · rintro ⟨v, hv⟩
+    refine ⟨Complex.I • v, hv.trans (Germ.coe_eq.mpr ?_)⟩
+    filter_upwards [hf.eventually_analyticAt] with x hx
+    rw [(component_derivatives hx.differentiableAt v).1,
+      (component_derivatives hx.differentiableAt (Complex.I • v)).2, map_smul]
+    simp [smul_eq_mul, Complex.mul_im]
+  · rintro ⟨v, hv⟩
+    refine ⟨(-Complex.I) • v, hv.trans (Germ.coe_eq.mpr ?_)⟩
+    filter_upwards [hf.eventually_analyticAt] with x hx
+    rw [(component_derivatives hx.differentiableAt v).2,
+      (component_derivatives hx.differentiableAt ((-Complex.I) • v)).1, map_smul]
+    simp [smul_eq_mul, Complex.mul_re]
+
+theorem real_imag_milnor_eq {n : ℕ} {f : (Fin n → ℂ) → ℂ} (hf : AnalyticAt ℂ f 0) :
+    Module.finrank ℝ (milnorAlgebra ℝ _ (Complex.re ∘ f)) =
+      Module.finrank ℝ (milnorAlgebra ℝ _ (Complex.im ∘ f)) := by
+  unfold milnorAlgebra
+  rw [real_imag_jacobian hf]
+

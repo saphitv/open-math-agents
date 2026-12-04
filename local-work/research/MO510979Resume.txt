@@ -1,0 +1,1 @@
+Reduction PR 162930 was confirmed open at 63221c9af4c8c24d9b2015d3f0a819e601e96df3. Its H2 proof is already queued in .oma/pending-proofs.tsv for after the reduction merges.

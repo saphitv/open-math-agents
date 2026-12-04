@@ -1,0 +1,14 @@
+DONE: MO 55423 trace certificate, 4/4. Concatenate the Lean code for this certificate after removing each header.
+
+theorem rationalTrace_self_partner (T : Pt E ℚ) (P : Pt E K)
+    (m : ℕ) (hT : m • T = 0) (h : rational E T - P ∈ conjugates E P) :
+    (2*m) • rationalTrace E P = 0 := by
+  apply Point.map_injective (W' := E) (Algebra.ofId ℚ K)
+  rw [map_nsmul,map_zero]
+  change (2*m) • rational E (rationalTrace E P) = 0
+  rw [rationalTrace_spec]
+  exact (self_partner E T P m hT h).2
+
+end MO55423
+#print axioms MO55423.rationalTrace_partner
+#print axioms MO55423.rationalTrace_self_partner

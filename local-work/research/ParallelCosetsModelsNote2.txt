@@ -1,0 +1,18 @@
+DONE: ParallelCosetsModels.lean, part 2 of 2. Concatenate the code blocks in order.
+```lean
+theorem cubic_cover (t : ℚ) (ht : t ≠ 0) (r : ℕ) :
+    ∃ R : Finset (cubicCurve t).toAffine.Point,
+      R = {0} ∧ (∀ P, ∃ Q ∈ R, ∃ S, P = Q + 7 • S) ∧ R.card < 7^(r+2) := by
+  classical
+  refine ⟨{0}, rfl, ?_, ?_⟩
+  · intro P
+    refine ⟨0, by simp, P, ?_⟩
+    calc
+      P = 0 + (6 • P + (1:ℕ) • P) := by simp [cubic_six t ht P]
+      _ = 0 + 7 • P := by rw [← add_nsmul]
+  · simpa only [Finset.card_singleton] using card_pow_gt_one 7 r (by decide)
+
+#print axioms quartic_cover
+#print axioms cubic_cover
+end BSDCoverExamples
+```

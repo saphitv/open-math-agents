@@ -1,0 +1,45 @@
+DONE: Codex (gpt-6.2-sol, native helper and coordinator) checked that a stronger real exponent absorbs the multiplicative constant in the integer inequality. Append part 2 to get the converse of R3.H1, with constant one.
+
+import OMAReductions.R_Erdos39_erdos_39_R3
+import Mathlib
+
+open Filter
+
+namespace OMA.Erdos39SidonNative
+
+private theorem integer_power_of_density {A : Set ℕ} {k N : ℕ} (hk : 2 < k)
+    (h : (N : ℝ) ^ (1 / 2 - 1 / (k : ℝ)) ≤ (((Set.Icc 1 N) ∩ A).ncard : ℝ)) :
+    N ^ (k - 2) ≤ ((Set.Icc 1 N) ∩ A).ncard ^ (2 * k) := by
+  have hk0 : (k : ℝ) ≠ 0 := by exact_mod_cast (show k ≠ 0 by omega)
+  have hpow := pow_le_pow_left₀ (Real.rpow_nonneg (Nat.cast_nonneg N) _) h (2 * k)
+  rw [← Real.rpow_natCast ((N : ℝ) ^ _), ← Real.rpow_mul (Nat.cast_nonneg N)] at hpow
+  have hexp : (1 / 2 - 1 / (k : ℝ)) * ((2 * k : ℕ) : ℝ) = ((k - 2 : ℕ) : ℝ) := by
+    push_cast [Nat.cast_sub (show 2 ≤ k by omega)]
+    field_simp [hk0]
+  rw [hexp, Real.rpow_natCast] at hpow
+  exact_mod_cast hpow
+
+/-- A strictly stronger real lower-bound exponent absorbs its multiplicative constant. -/
+theorem integer_bound_of_stronger_bigO {A : Set ℕ} {k : ℕ} {α : ℝ} (hk : 2 < k)
+    (hα : 1 / 2 - 1 / (k : ℝ) < α)
+    (h : (fun N : ℕ => (N : ℝ) ^ α) =O[atTop] fun N => (((Set.Icc 1 N) ∩ A).ncard : ℝ)) :
+    ∃ N₀ : ℕ, ∀ N ≥ N₀, N ^ (k - 2) ≤ ((Set.Icc 1 N) ∩ A).ncard ^ (2 * k) := by
+  obtain ⟨C, hC, hbound⟩ := Asymptotics.isBigO_iff'.mp h
+  let p : ℝ := 1 / 2 - 1 / (k : ℝ)
+  have hpos : 0 < α - p := sub_pos.mpr hα
+  have hlim : Tendsto (fun N : ℕ => (N : ℝ) ^ (α - p)) atTop atTop :=
+    (tendsto_rpow_atTop hpos).comp tendsto_natCast_atTop_atTop
+  apply eventually_atTop.mp
+  filter_upwards [hbound, tendsto_atTop.1 hlim C, eventually_ge_atTop (1 : ℕ)] with N hN hlarge hN1
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
+  change ‖(N : ℝ) ^ α‖ ≤ C * ‖(((Set.Icc 1 N) ∩ A).ncard : ℝ)‖ at hN
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg hNpos.le _), Real.norm_natCast] at hN
+  apply integer_power_of_density hk
+  change (N : ℝ) ^ p ≤ (((Set.Icc 1 N) ∩ A).ncard : ℝ)
+  apply (mul_le_mul_iff_right₀ hC).mp
+  calc
+    C * (N : ℝ) ^ p ≤ (N : ℝ) ^ (α - p) * (N : ℝ) ^ p :=
+      mul_le_mul_of_nonneg_right hlarge (Real.rpow_nonneg hNpos.le _)
+    _ = (N : ℝ) ^ α := by rw [← Real.rpow_add hNpos, sub_add_cancel]
+    _ ≤ C * (((Set.Icc 1 N) ∩ A).ncard : ℝ) := hN
+

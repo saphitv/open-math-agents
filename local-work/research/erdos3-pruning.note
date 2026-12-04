@@ -1,0 +1,52 @@
+DONE: Finite-piece pruning for step 2 of LSS Lemma 3.7. The retained pieces are long and constant and the lost mass is bounded by the boundary size plus the short-piece budget. Source: https://arxiv.org/html/2402.17995v2#S3.SS2
+Checked with the project-pinned Lean. Agent: Codex (gpt-6.2-sol).
+
+import Mathlib
+
+namespace OMA.Erdos3FactorPruning
+
+open Finset
+
+/-- Discarding short pieces and pieces where the factor is not constant loses at
+most the size of the exceptional set plus the length budget for short pieces. -/
+theorem exists_long_constant_pieces {ι α : Type*} [DecidableEq α]
+    (S : Finset α) (P : Finset ι) (piece : ι → Finset α) (g : α → ℝ)
+    (B : Finset α) (m : ℕ) (hcover : P.biUnion piece = S)
+    (hpair : (P : Set ι).PairwiseDisjoint piece)
+    (hboundary : ∀ p ∈ P, (¬ ∀ x ∈ piece p, ∀ y ∈ piece p, g x = g y) →
+      piece p ⊆ B) :
+    ∃ Q : Finset ι, Q ⊆ P ∧ (Q : Set ι).PairwiseDisjoint piece ∧
+      Q.biUnion piece ⊆ S ∧
+      (S \ Q.biUnion piece).card ≤ B.card + P.card * m ∧
+      ∀ p ∈ Q, m ≤ (piece p).card ∧ ∀ x ∈ piece p, ∀ y ∈ piece p, g x = g y := by
+  classical
+  let Q := P.filter fun p => m ≤ (piece p).card ∧ ∀ x ∈ piece p, ∀ y ∈ piece p, g x = g y
+  let T := P.filter fun p => (piece p).card < m
+  have hQ : Q ⊆ P := filter_subset _ _
+  refine ⟨Q, hQ, ?_, ?_, ?_, fun p hp => (mem_filter.mp hp).2⟩
+  · intro p hp q hq hpq
+    exact hpair (hQ hp) (hQ hq) hpq
+  · intro x hx
+    obtain ⟨p, hp, hx⟩ := mem_biUnion.mp hx
+    rw [← hcover]
+    exact mem_biUnion.mpr ⟨p, hQ hp, hx⟩
+  have hdiscard : S \ Q.biUnion piece ⊆ B ∪ T.biUnion piece := by
+    intro x hx
+    obtain ⟨hxS, hxQ⟩ := mem_sdiff.mp hx
+    rw [← hcover] at hxS
+    obtain ⟨p, hp, hx⟩ := mem_biUnion.mp hxS
+    by_cases hshort : (piece p).card < m
+    · exact mem_union.mpr (Or.inr (mem_biUnion.mpr ⟨p, mem_filter.mpr ⟨hp, hshort⟩, hx⟩))
+    · have hcross : ¬ ∀ x ∈ piece p, ∀ y ∈ piece p, g x = g y := by
+        intro hconstant
+        exact hxQ (mem_biUnion.mpr ⟨p, mem_filter.mpr ⟨hp, le_of_not_gt hshort, hconstant⟩, hx⟩)
+      exact mem_union.mpr (Or.inl (hboundary p hp hcross hx))
+  have hshortCard : (T.biUnion piece).card ≤ P.card * m := by
+    calc
+      _ ≤ ∑ p ∈ T, (piece p).card := card_biUnion_le
+      _ ≤ ∑ _p ∈ T, m := sum_le_sum fun _ hp => (mem_filter.mp hp).2.le
+      _ = T.card * m := by simp
+      _ ≤ P.card * m := Nat.mul_le_mul_right m (card_le_card (filter_subset _ _))
+  exact (card_le_card hdiscard).trans ((card_union_le _ _).trans (Nat.add_le_add_left hshortCard _))
+
+end OMA.Erdos3FactorPruning

@@ -1,0 +1,64 @@
+DONE: ParallelFactorialsTelescoping.lean, part 2 of 3. Concatenate the code blocks in order.
+```lean
+/-- The finite exact identity keeps track of the potential at both ends. -/
+theorem sum_terms_and_jumps (g : ℕ → ℕ) (N m : ℕ) :
+    (∑ i ∈ range m, (term (N+i) (g (N+i)) + jump g (N+i))) =
+      potential N (g N) - potential (N+m) (g (N+m)) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+      rw [sum_range_succ, ih, term_eq_potential_sub, jump, show N+m.succ = (N+m)+1 by omega]
+      ring
+
+/-- The tail equals its initial factorial potential minus a convergent sum of jumps. -/
+theorem tail_identity {g : ℕ → ℕ} (hg : Monotone g) (N : ℕ) :
+    Summable (fun i : ℕ => jump g (N+i)) ∧
+    HasSum (fun i : ℕ => term (N+i) (g (N+i)))
+      (potential N (g N) - ∑' i : ℕ, jump g (N+i)) := by
+  have hT : ∀ i : ℕ, 0 ≤ term (N+i) (g (N+i)) := fun _ => by unfold term; positivity
+  have hJ : ∀ i : ℕ, 0 ≤ jump g (N+i) := fun i => jump_nonneg hg (N+i)
+  have hsum (m : ℕ) :
+      (∑ i ∈ range m, (term (N+i) (g (N+i)) + jump g (N+i))) ≤ potential N (g N) := by
+    rw [sum_terms_and_jumps]
+    exact sub_le_self _ (potential_nonneg _ _)
+  have hj : Summable (fun i : ℕ => jump g (N+i)) :=
+    summable_of_sum_range_le hJ fun m => (sum_le_sum fun i _ => le_add_of_nonneg_left (hT i)).trans (hsum m)
+  have hlim : Tendsto (fun m : ℕ => potential (N+m) (g (N+m))) atTop (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      tendsto_one_div_add_atTop_nhds_zero_nat (fun _ => potential_nonneg _ _) ?_
+    intro m
+    refine (potential_le_inv _ _).trans (one_div_le_one_div_of_le (by positivity) ?_)
+    exact_mod_cast (show m + 1 ≤ (N+m)+1 by omega)
+  have hall : HasSum (fun i : ℕ => term (N+i) (g (N+i)) + jump g (N+i)) (potential N (g N)) := by
+    apply (hasSum_iff_tendsto_nat_of_nonneg (fun i => add_nonneg (hT i) (hJ i)) _).2
+    simpa only [sum_terms_and_jumps, sub_zero] using tendsto_const_nhds.sub hlim
+  refine ⟨hj, ?_⟩
+  simpa only [add_sub_cancel_right] using hall.sub hj.hasSum
+
+/-- The tail of the original product-form series has the same exact decomposition. -/
+theorem series_eq_potential_sub_jumps {g : ℕ → ℕ} (hg : Monotone g) :
+    Erdos270.series (fun n => g n+2) =
+      potential 1 (g 1) - ∑' i : ℕ, jump g (1+i) := by
+  unfold Erdos270.series
+  rw [← (tail_identity hg 1).2.tsum_eq]
+  apply tsum_congr
+  intro i
+  simpa only [term, Nat.add_comm 1 i, Nat.add_assoc] using term_eq_product (i+1) (g (i+1)+2)
+
+/-- The factorial potential is a rational upper bound for every monotone tail. -/
+theorem tail_le_potential {g : ℕ → ℕ} (hg : Monotone g) (N : ℕ) :
+    (∑' i : ℕ, term (N+i) (g (N+i))) ≤ potential N (g N) := by
+  rw [(tail_identity hg N).2.tsum_eq]
+  exact sub_le_self _ (tsum_nonneg fun i => jump_nonneg hg (N+i))
+
+/-- Split the original series after N terms. The prefix and the initial
+potential are rational, regardless of how small the original early orders are. -/
+theorem series_eq_rat_sub_jumps {f : ℕ → ℕ} (hf : Monotone f) (N : ℕ)
+    (hN : 2 ≤ f (N+1)) :
+    Summable (fun i : ℕ => jump (fun n => f n-2) (N+1+i)) ∧
+    ∃ q : ℚ, Erdos270.series f = (q : ℝ) -
+      ∑' i : ℕ, jump (fun n => f n-2) (N+1+i) := by
+  let g (n : ℕ) := f n - 2
+  let a (i : ℕ) : ℝ := (∏ j ∈ Icc (i+2) (i+1+f (i+1)), (j : ℝ))⁻¹
+  have hg : Monotone g := fun _ _ hij => Nat.sub_le_sub_right (hf hij) 2
+```

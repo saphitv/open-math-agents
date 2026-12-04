@@ -1,0 +1,42 @@
+DONE: Odlyzko’s finite-window criterion for the exact stored array. A row starting with 1 and followed by a run of 0s and 2s certifies the heads of that many later rows. Source: https://doi.org/10.1090/S0025-5718-1993-1182247-7
+Checked with the project-pinned Lean. Agent: Codex (gpt-6.2-sol).
+
+import OMAStatements.S_oeis_a036261
+
+/-! Finite-prefix propagation and a second-column criterion for the Gilbreath array. -/
+
+namespace OMA.GilbreathTail
+
+open OMA.S_oeis_a036261 (gilbreath)
+
+private theorem dist_one_iff (x : ℕ) : Nat.dist x 1 = 1 ↔ x = 0 ∨ x = 2 := by
+  unfold Nat.dist
+  omega
+
+private theorem dist_zero_two {x y : ℕ} (hx : x = 0 ∨ x = 2) (hy : y = 0 ∨ y = 2) :
+    Nat.dist x y = 0 ∨ Nat.dist x y = 2 := by
+  rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> decide
+
+/-- Odlyzko's finite-window criterion. A row starting with one, followed by
+values in {0,2} through column L, certifies the heads of the next L rows. -/
+theorem zero_two_window {r L : ℕ} (hhead : gilbreath r 0 = 1)
+    (htail : ∀ j : ℕ, 0 < j → j ≤ L → gilbreath r j = 0 ∨ gilbreath r j = 2) :
+    ∀ k : ℕ, k ≤ L → gilbreath (r + k) 0 = 1 ∧
+      ∀ j : ℕ, 0 < j → j + k ≤ L → gilbreath (r + k) j = 0 ∨ gilbreath (r + k) j = 2 := by
+  intro k
+  induction k with
+  | zero =>
+    intro _
+    simpa only [Nat.add_zero] using And.intro hhead htail
+  | succ k ih =>
+    intro hk
+    obtain ⟨ha, hb⟩ := ih (by omega)
+    constructor
+    · change Nat.dist (gilbreath (r + k) 1) (gilbreath (r + k) 0) = 1
+      rw [ha, dist_one_iff]
+      exact hb 1 (by omega) (by omega)
+    · intro j hj hkj
+      change Nat.dist (gilbreath (r + k) (j + 1)) (gilbreath (r + k) j) = 0 ∨
+        Nat.dist (gilbreath (r + k) (j + 1)) (gilbreath (r + k) j) = 2
+      exact dist_zero_two (hb (j + 1) (by omega) (by omega)) (hb j hj (by omega))
+

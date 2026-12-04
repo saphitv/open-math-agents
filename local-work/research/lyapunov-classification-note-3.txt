@@ -1,0 +1,85 @@
+DONE: Scalar stability and local attraction extension, 3/4. Append after notes #700480 and #700481, removing the note headers.
+
+/-- Local asymptotic stability is equivalent to strict inward velocity on some
+punctured neighborhood, for a scalar flow with the phase-line direction property. -/
+theorem scalar_local_converse_of_direction (f : ℝ → ℝ)
+    (direction : ∀ x : ℝ, (0 < f x → StrictMono (fun t => P.run t x)) ∧
+      (f x < 0 → StrictAnti (fun t => P.run t x)))
+    (rest : ∀ x, f x = 0 → ∀ t, P.run t x = x) :
+    (Stable P ∧ LocallyAttracts P) ↔
+      ∃ r : ℝ, 0 < r ∧ ∀ x : ℝ, |x| < r → x ≠ 0 → x * f x < 0 := by
+  constructor
+  · rintro ⟨_,r,hr,attract⟩
+    refine ⟨r,hr,?_⟩
+    intro x hx hn
+    have lim := attract x hx
+    have noRest : f x ≠ 0 := by
+      intro hz
+      simp only [rest x hz] at lim
+      exact hn (tendsto_nhds_unique tendsto_const_nhds lim)
+    rcases lt_or_gt_of_ne hn with xn | xp
+    · apply mul_neg_of_neg_of_pos xn
+      apply lt_of_not_ge
+      intro h
+      have anti := ((direction x).2 (lt_of_le_of_ne h noRest)).antitone
+      have bound : ∀ᶠ t : ℝ in atTop, P.run t x ≤ x := by
+        filter_upwards [eventually_ge_atTop (0:ℝ)] with t ht
+        simpa only [P.start] using anti ht
+      exact xn.not_ge (le_of_tendsto lim bound)
+    · apply mul_neg_of_pos_of_neg xp
+      apply lt_of_not_ge
+      intro h
+      have mono := ((direction x).1 (lt_of_le_of_ne h noRest.symm)).monotone
+      have bound : ∀ᶠ t : ℝ in atTop, x ≤ P.run t x := by
+        filter_upwards [eventually_ge_atTop (0:ℝ)] with t ht
+        simpa only [P.start] using mono ht
+      exact xp.not_ge (ge_of_tendsto lim bound)
+  · rintro ⟨r,hr,sign⟩
+    have orbit (x : ℝ) (hx : |x| < r) :
+        (∀ t : ℝ, 0 ≤ t → |P.run t x| ≤ |x|) ∧
+        ∃ l : ℝ, Tendsto (fun t => P.run t x) atTop (𝓝 l) := by
+      rcases lt_trichotomy x 0 with xn | rfl | xp
+      · have mono := ((direction x).1 (by nlinarith [sign x hx xn.ne])).monotone
+        have neg (t : ℝ) : P.run t x < 0 := P.fixed t ▸ (P.ordered t) xn
+        constructor
+        · intro t ht
+          rw [abs_of_neg (neg t), abs_of_neg xn, neg_le_neg_iff]
+          simpa only [P.start] using mono ht
+        · exact ⟨_,tendsto_atTop_ciSup mono ⟨0,by rintro _ ⟨t,rfl⟩; exact (neg t).le⟩⟩
+      · simp only [P.fixed,abs_zero,le_refl,implies_true,true_and]
+        exact ⟨0,tendsto_const_nhds⟩
+      · have anti := ((direction x).2 (by nlinarith [sign x hx xp.ne'])).antitone
+        have pos (t : ℝ) : 0 < P.run t x := P.fixed t ▸ (P.ordered t) xp
+        constructor
+        · intro t ht
+          rw [abs_of_pos (pos t), abs_of_pos xp]
+          simpa only [P.start] using anti ht
+        · exact ⟨_,tendsto_atTop_ciInf anti ⟨0,by rintro _ ⟨t,rfl⟩; exact (pos t).le⟩⟩
+    constructor
+    · intro ε hε
+      refine ⟨min r ε,lt_min hr hε,?_⟩
+      intro x hx t ht
+      exact ((orbit x (lt_min_iff.mp hx).1).1 t ht).trans_lt (lt_min_iff.mp hx).2
+    · refine ⟨r,hr,?_⟩
+      intro x hx
+      obtain ⟨bound,l,lim⟩ := orbit x hx
+      have hl : |l| < r := (le_of_tendsto lim.abs (by
+        filter_upwards [eventually_ge_atTop (0:ℝ)] with t ht
+        exact bound t ht)).trans_lt hx
+      have zero : l = 0 := by
+        by_contra hn
+        have h := sign l hl hn
+        rcases lt_trichotomy (f l) 0 with hneg | heq | hpos
+        · have contra := (direction l).2 hneg (show (0:ℝ)<1 by norm_num)
+          simp only [limit_fixed P lim, lt_self_iff_false] at contra
+        · simp [heq] at h
+        · have contra := (direction l).1 hpos (show (0:ℝ)<1 by norm_num)
+          simp only [limit_fixed P lim, lt_self_iff_false] at contra
+      rwa [zero] at lim
+
+end ScalarLyapunov
+#print axioms ScalarLyapunov.scalar_local_converse_of_direction
+
+namespace ScalarLyapunov
+open Filter Set
+open scoped Topology

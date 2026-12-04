@@ -1,0 +1,92 @@
+DONE: MO 327324 checked partial Lean file, part 7/9. Concatenate code blocks in order.
+```lean
+    _ = _ := (Finset.sum_mul ..).symm
+  have hb : weight x ≤ 1 := hx
+  exact hfx.not_ge (upper.trans (by nlinarith))
+
+private theorem opposite (s t : Bool) (hne : s ≠ t) {x y : ℝ}
+    (hx : 1/4 < sg s * x) (hy : 1/4 < sg t * y) :
+    |x+y| ≤ |x| + |y| - 1/2 := by
+  cases s <;> cases t <;> simp_all [sg] <;>
+    rw [abs_le] <;> constructor <;> linarith [le_abs_self x, neg_le_abs x, le_abs_self y, neg_le_abs y]
+
+theorem cross_midpoint {a b : Facet} (h : a ≠ b) {x y : E}
+    (hx : x ∈ patch a) (hy : y ∈ patch b) : (1/2 : ℝ) • (x+y) ∈ core := by
+  obtain ⟨j,hj⟩ : ∃ j, a j ≠ b j := by simpa [funext_iff] using h
+  have hj' := opposite _ _ hj (hx.2 j) (hy.2 j)
+  have bounds (i : Fin 3) : |x i + y i| ≤ |x i| + |y i| - (if i=j then 1/2 else 0) := by
+    by_cases hi : i=j
+    · simpa [hi] using hj'
+    · simpa [hi] using abs_add_le (x i) (y i)
+  have sum := Finset.sum_le_sum (s := Finset.univ) (fun i _ => bounds i)
+  simp only [Finset.sum_sub_distrib,Finset.sum_add_distrib,Finset.sum_ite_eq',Finset.mem_univ,
+    if_true] at sum
+  change (∑ i, |((1/2:ℝ) • (x+y)) i|) ≤ 3/4
+  simp only [PiLp.smul_apply, PiLp.add_apply,smul_eq_mul,abs_mul,
+    abs_of_nonneg (show 0 ≤ (1/2:ℝ) by norm_num),← Finset.mul_sum]
+  have hx' := hx.1
+  have hy' := hy.1
+  change ∑ i, |x i| = 1 at hx'
+  change ∑ i, |y i| = 1 at hy'
+  linarith
+
+theorem missed_patch {ι : Type*} (f : ι → E →L[ℝ] ℝ) (t : ι → ℝ)
+    (sep : Pairwise fun i j => Disjoint (cut (f i) (t i)) (cut (f j) (t j)))
+    (avoid : ∀ i, Disjoint (cut (f i) (t i)) core) :
+    ∃ a, Disjoint (patch a) (⋃ i, cut (f i) (t i)) := by
+  classical
+  by_contra! h
+  have witness (a : Facet) : ∃ i x, x ∈ patch a ∧ x ∈ cut (f i) (t i) := by
+    obtain ⟨x,hx,hU⟩ := Set.not_disjoint_iff.mp (h a)
+    obtain ⟨i,hi⟩ := Set.mem_iUnion.mp hU
+    exact ⟨i,x,hx,hi⟩
+  choose idx x hp hc using witness
+  choose v hv using fun a => cut_has_vertex _ _ ⟨x a,hc a⟩
+  have inj : Function.Injective v := by
+    intro a b he
+    have hi : idx a = idx b := by
+      by_contra hn
+      exact Set.disjoint_left.mp (sep hn) (hv a) (he ▸ hv b)
+    by_contra hn
+    have hc' : x b ∈ cut (f (idx a)) (t (idx a)) := hi ▸ hc b
+    have hm := cross_midpoint hn (hp a) (hp b)
+    apply Set.disjoint_left.mp (avoid (idx a)) _ hm
+    constructor
+    · change weight _ ≤ 1
+      exact (show weight _ ≤ 3/4 from hm).trans (by norm_num)
+    · have ha := (hc a).2
+      have hb := hc'.2
+      simp only [map_smul,map_add,smul_eq_mul]
+      linarith
+  have card := Fintype.card_le_of_injective v inj
+  norm_num [Facet,Vertex,Fintype.card_fun] at card
+
+def flatten (x : E) : ℝ × ℝ := (|x 0|, |x 1|)
+
+private theorem flatten_lip : LipschitzWith 1 flatten := by
+  apply LipschitzWith.of_dist_le_mul
+  intro x y
+  simp only [flatten,Prod.dist_eq,NNReal.coe_one,one_mul,max_le_iff]
+  exact ⟨(dist_norm_norm_le (x 0) (y 0)).trans (PiLp.dist_apply_le x y 0),
+    (dist_norm_norm_le (x 1) (y 1)).trans (PiLp.dist_apply_le x y 1)⟩
+
+def square : Set (ℝ × ℝ) := Ioo (3/10) (1/3) ×ˢ Ioo (3/10) (1/3)
+
+theorem square_image (b : Facet) : square ⊆ flatten '' patch b := by
+  rintro ⟨u,v⟩ ⟨hu,hv⟩
+  obtain ⟨hu,hu'⟩ := hu
+  obtain ⟨hv,hv'⟩ := hv
+  let w := 1-u-v
+  have h1 : 0 < u := by linarith
+  have h2 : 0 < v := by linarith
+  have h3 : 1/4 < w := by dsimp [w]; linarith
+  let x : E := WithLp.toLp 2 ![sg (b 0)*u, sg (b 1)*v, sg (b 2)*w]
+  refine ⟨x,⟨?_,?_⟩,?_⟩
+  · simp [weight,x,Fin.sum_univ_three,abs_mul,abs_sg,abs_of_pos h1,abs_of_pos h2,
+      abs_of_pos (show 0 < w by linarith),w]
+  · intro j
+    fin_cases j <;> simp [x,← mul_assoc,sq_sg] <;> linarith
+  · simp [flatten,x,abs_mul,abs_sg,abs_of_pos h1,abs_of_pos h2]
+
+theorem patch_area (b : Facet) : ENNReal.ofReal (1/900) ≤ μH[2] (patch b) := by
+```

@@ -1,0 +1,57 @@
+DONE: Part 3 of the six-vertex proof. When there is no triangle, the neighborhoods of an edge form two independent triples, as in note #584584. The theorem color_cubic combines both cases.
+Checked with the project-pinned Lean. Agent: Codex (gpt-6.2-sol).
+
+/-- The six-vertex base case of the odd threshold branch. In the absence of
+triangles, the two neighborhoods of an edge partition the vertex set into
+independent triples. The same modular-sum scheme colors the edges. -/
+theorem color_cubic (G : SimpleGraph (Fin 6)) [DecidableRel G.Adj]
+    (hG : G.IsRegularOfDegree 3) : Nonempty (G.lineGraph.Coloring (Fin 3)) := by
+  classical
+  by_cases h : ∃ s : Finset (Fin 6), s.card = 3 ∧
+      ∀ ⦃v w⦄, v ∈ s → w ∈ s → v ≠ w → G.Adj v w
+  · obtain ⟨s, hs, hc⟩ := h
+    exact color_of_triangle G hG s hs (fun {v w} hv hw hne => @hc v w hv hw hne)
+  have noTri {a b c : Fin 6} (hab : G.Adj a b) (hac : G.Adj a c)
+      (hbc : G.Adj b c) : False := by
+    apply h
+    refine ⟨{a, b, c}, Finset.card_eq_three.2 ⟨a, b, c, hab.ne, hac.ne, hbc.ne, rfl⟩, ?_⟩
+    intro v w hv hw hne
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hv hw
+    rcases hv with rfl | rfl | rfl <;> rcases hw with rfl | rfl | rfl <;>
+      first | exact (hne rfl).elim | assumption | exact Adj.symm (by assumption)
+  let a : Fin 6 := 0
+  let S := G.neighborFinset a
+  have hs : S.card = 3 := (G.card_neighborFinset_eq_degree a).trans (hG a)
+  have hpos : 0 < S.card := by rw [hs]; decide
+  obtain ⟨b, hb⟩ := Finset.card_pos.1 hpos
+  have hab := (G.mem_neighborFinset a b).1 hb
+  let T := G.neighborFinset b
+  have ht : T.card = 3 := (G.card_neighborFinset_eq_degree b).trans (hG b)
+  have hd : Disjoint S T := Finset.disjoint_left.2 fun x hx hy =>
+    noTri hab ((G.mem_neighborFinset a x).1 hx) ((G.mem_neighborFinset b x).1 hy)
+  have cover : S ∪ T = Finset.univ := by
+    apply Finset.eq_univ_of_card
+    rw [Finset.card_union_of_disjoint hd, hs, ht, Fintype.card_fin]
+  have tm {v : Fin 6} (hv : v ∉ S) : v ∈ T :=
+    (Finset.mem_union.1 (by rw [cover]; exact Finset.mem_univ v)).resolve_left hv
+  have indS {v w : Fin 6} (hv : v ∈ S) (hw : w ∈ S) (ha : G.Adj v w) : False :=
+    noTri ((G.mem_neighborFinset a v).1 hv) ((G.mem_neighborFinset a w).1 hw) ha
+  have indT {v w : Fin 6} (hv : v ∈ T) (hw : w ∈ T) (ha : G.Adj v w) : False :=
+    noTri ((G.mem_neighborFinset b v).1 hv) ((G.mem_neighborFinset b w).1 hw) ha
+  let es := S.equivFinOfCardEq hs
+  let et := T.equivFinOfCardEq ht
+  let idx (v : Fin 6) : Fin 3 := if hv : v ∈ S then es ⟨v, hv⟩ else et ⟨v, tm hv⟩
+  let color (v w : Fin 6) : Fin 3 := idx v + idx w
+  refine OMA.R_wp_1_factorization_conjecture_R2.coloring_of_pair G color
+    (fun v w => add_comm (idx v) (idx w)) ?_
+  intro v y z hy hz he
+  have he' : idx y = idx z := add_left_cancel (show idx v + idx y = idx v + idx z from he)
+  by_cases hv : v ∈ S
+  · have hny : y ∉ S := fun hm => indS hv hm hy
+    have hnz : z ∉ S := fun hm => indS hv hm hz
+    exact congrArg Subtype.val (et.injective (by simpa only [idx, dif_neg hny, dif_neg hnz] using he'))
+  · have hmy : y ∈ S := by by_contra hm; exact indT (tm hv) (tm hm) hy
+    have hmz : z ∈ S := by by_contra hm; exact indT (tm hv) (tm hm) hz
+    exact congrArg Subtype.val (es.injective (by simpa only [idx, dif_pos hmy, dif_pos hmz] using he'))
+
+end OMA.CubicTriangle

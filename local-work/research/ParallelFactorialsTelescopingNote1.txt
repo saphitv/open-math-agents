@@ -1,0 +1,96 @@
+DONE: ParallelFactorialsTelescoping.lean, part 1 of 3. Concatenate the code blocks in order.
+```lean
+import FormalConjectures.ErdosProblems.«270»
+
+/-!
+A telescoping representation of the monotone factorial series in Erdős Problem 270.
+The order parameter k represents the original value k+2.
+-/
+
+namespace OMA.FactorialTelescoping
+
+open Filter Finset
+open scoped Topology BigOperators
+
+/-- The term at index n for order k+2. -/
+noncomputable def term (n k : ℕ) : ℝ :=
+  (n.factorial : ℝ) / (n+k+2).factorial
+
+/-- The exact infinite tail when the order remains at k+2. -/
+noncomputable def potential (n k : ℕ) : ℝ :=
+  (n.factorial : ℝ) / (((k : ℝ)+1) * (n+k+1).factorial)
+
+/-- The decrease in the next potential caused by changing the order. -/
+noncomputable def jump (g : ℕ → ℕ) (n : ℕ) : ℝ :=
+  potential (n+1) (g n) - potential (n+1) (g (n+1))
+
+theorem term_eq_product (n k : ℕ) :
+    (∏ i ∈ Icc (n+1) (n+k), (i : ℝ))⁻¹ =
+      (n.factorial : ℝ) / (n+k).factorial := by
+  have hp : (n.factorial : ℝ) * (∏ i ∈ Icc (n+1) (n+k), (i : ℝ)) =
+      ((n+k).factorial : ℝ) := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+        have hins : Icc (n+1) (n+k.succ) =
+            insert (n+k+1) (Icc (n+1) (n+k)) := by
+          ext i
+          simp only [mem_Icc, mem_insert, Nat.succ_eq_add_one]
+          omega
+        have hnot : n+k+1 ∉ Icc (n+1) (n+k) := by simp
+        rw [hins, prod_insert hnot, show n+k.succ = (n+k)+1 by omega,
+          Nat.factorial_succ, Nat.cast_mul]
+        rw [← ih]
+        ring
+  rw [← hp, div_mul_eq_div_div, div_self (by positivity), one_div]
+
+theorem term_eq_potential_sub (n k : ℕ) :
+    term n k = potential n k - potential (n+1) k := by
+  unfold term potential
+  rw [show n+1+k+1 = n+k+2 by omega, Nat.factorial_succ n]
+  have hden : ((n+k+2).factorial : ℝ) =
+      ((n : ℝ) + k + 2) * (n+k+1).factorial := by
+    rw [show n+k+2 = (n+k+1).succ by omega, Nat.factorial_succ]
+    push_cast
+    ring
+  rw [hden]
+  push_cast
+  field_simp
+  ring
+
+theorem potential_nonneg (n k : ℕ) : 0 ≤ potential n k := by
+  unfold potential
+  positivity
+
+theorem potential_antitone (n : ℕ) : Antitone (potential n) := by
+  intro a b hab
+  have h1 : (a : ℝ)+1 ≤ (b : ℝ)+1 := by exact_mod_cast Nat.add_le_add_right hab 1
+  have h2 : ((n+a+1).factorial : ℝ) ≤ ((n+b+1).factorial : ℝ) := by
+    exact_mod_cast Nat.factorial_le (show n+a+1 ≤ n+b+1 by omega)
+  unfold potential
+  exact div_le_div_of_nonneg_left (by positivity) (by positivity)
+    (mul_le_mul h1 h2 (by positivity) (by positivity))
+
+theorem potential_le_inv (n k : ℕ) : potential n k ≤ 1 / ((n : ℝ)+1) := by
+  calc
+    potential n k ≤ potential n 0 := potential_antitone n (Nat.zero_le _)
+    _ = 1 / ((n : ℝ)+1) := by
+      simp only [potential, Nat.cast_zero, zero_add, one_mul, add_zero, Nat.factorial_succ,
+        Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+      field_simp
+
+theorem sum_constant_order (N K m : ℕ) :
+    (∑ i ∈ range m, term (N+i) K) = potential N K - potential (N+m) K := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+      rw [sum_range_succ, ih, term_eq_potential_sub, show N+m.succ = (N+m)+1 by omega]
+      ring
+
+theorem jump_zero_of_eq (g : ℕ → ℕ) (n : ℕ) (h : g n = g (n+1)) :
+    jump g n = 0 := by simp [jump, h]
+
+theorem jump_nonneg {g : ℕ → ℕ} (hg : Monotone g) (n : ℕ) : 0 ≤ jump g n :=
+  sub_nonneg.mpr (potential_antitone _ (hg (by omega : n ≤ n+1)))
+
+```

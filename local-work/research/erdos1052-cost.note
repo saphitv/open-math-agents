@@ -1,0 +1,35 @@
+DONE: Final case of next_repeated_components, to append to the first part. The valuation constraint still needs to be connected to a uniform bound on a.
+Checked with the project-pinned Lean. Agent: Codex (gpt-6.2-sol).
+
+  · intro he
+    have hp : Nat.Prime 12289 := by norm_num
+    have hpn := required_divisor hn prime_1024006657 hE (by decide : Nat.Coprime 12289 2)
+      (by decide +kernel : 12289 ∣ 1024006657 ^ 2048 + 1) he
+    have e2 := lift_forbidden hn hp hpn (by decide) (one_dvd _) (by decide : Nat.Coprime 1229 2)
+      (by decide : 1229 ∣ 12289 ^ 1 + 1) (absent (by norm_num) (by decide) (by decide))
+    have e4 := lift_forbidden hn hp hpn (by decide) e2 (by decide : Nat.Coprime 181 2)
+      (by decide : 181 ∣ 12289 ^ 2 + 1) (absent (by norm_num) (by decide) (by decide))
+    have e8 := lift_forbidden hn hp hpn (by decide) e4 (by decide : Nat.Coprime 17 2)
+      (by decide : 17 ∣ 12289 ^ 4 + 1) (absent (by norm_num) (by decide) (by decide))
+    have hd := power_divides hn hp hpn e8
+    have hm := member hs hp (by decide) hd (by decide)
+    have lower (p : ℕ) (hp : p ∈ S) : (S.card : ℚ) + 3 ≤ p := by
+      exact_mod_cast hadm p hp
+    have one_le (p : ℕ) (hp : p ∈ S) :
+        (1 : ℚ) ≤ ((p : ℚ) + 1) / ((p : ℚ) - 2 - (S.card : ℚ)) := by
+      have h := lower p hp
+      rw [le_div_iff₀ (by linarith)]
+      linarith
+    have factor := Finset.prod_le_prod_of_subset_of_one_le
+      (f := fun p : ℕ => ((p : ℚ) + 1) / ((p : ℚ) - 2 - (S.card : ℚ)))
+      (Finset.singleton_subset_iff.mpr hm)
+      (fun p hp => zero_le_one.trans (one_le p ((Finset.singleton_subset_iff.mpr hm) hp)))
+      (fun p hp _ => one_le p hp)
+    rw [Finset.prod_singleton] at factor
+    have ratio := factor.trans hcost
+    have denom := lower 12289 hm
+    rw [div_le_iff₀ (by linarith)] at ratio
+    have bound : (S.card : ℚ) < 21 := by linarith
+    exact ⟨hd, hm, Nat.lt_succ_iff.mp (by exact_mod_cast bound)⟩
+
+end OMA.Erdos1052HighFermat

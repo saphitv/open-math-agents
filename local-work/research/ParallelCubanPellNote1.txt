@@ -1,0 +1,97 @@
+DONE: ParallelCubanPell.lean, part 1 of 2. Concatenate the code blocks in order.
+```lean
+import Mathlib
+
+/-! The square values of the first Cuban-prime polynomial. -/
+namespace CubanSquares
+
+/-- The difference between the consecutive cubes `(k+1)^3` and `k^3`. -/
+def value (k : ℕ) : ℕ := 3 * k ^ 2 + 3 * k + 1
+
+theorem value_add_cube (k : ℕ) : value k + k ^ 3 = (k + 1) ^ 3 := by
+  unfold value
+  ring
+
+/-- Square indices and their square roots from positive powers of the Pell unit. -/
+def squarePair : ℕ → ℕ × ℕ
+  | 0 => (0, 1)
+  | n + 1 =>
+    let (k, s) := squarePair n
+    (7 * k + 4 * s + 3, 12 * k + 7 * s + 6)
+
+private theorem step {k s : ℕ} (hs : s ^ 2 = value k) :
+    (12 * k + 7 * s + 6) ^ 2 = value (7 * k + 4 * s + 3) := by
+  have hs' : (s : ℤ) ^ 2 = 3 * (k : ℤ) ^ 2 + 3 * (k : ℤ) + 1 := by
+    unfold value at hs
+    exact_mod_cast hs
+  suffices h : (12 * (k : ℤ) + 7 * (s : ℤ) + 6) ^ 2 =
+      3 * (7 * (k : ℤ) + 4 * (s : ℤ) + 3) ^ 2 + 3 * (7 * (k : ℤ) + 4 * (s : ℤ) + 3) + 1 by
+    unfold value
+    exact_mod_cast h
+  linear_combination hs'
+
+theorem squarePair_correct (n : ℕ) : (squarePair n).2 ^ 2 = value (squarePair n).1 := by
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    cases h : squarePair n with
+    | mk k s =>
+      have hks : s ^ 2 = value k := by simpa only [h] using ih
+      simpa only [squarePair, h] using step hks
+
+/-- Multiplication by `7 - 4√3`, translated to a strictly smaller natural index. -/
+private theorem descend {k s : ℕ} (hk : 2 ≤ k) (hs : s ^ 2 = value k) :
+    ∃ a b : ℕ, a < k ∧ b ^ 2 = value a ∧
+      (7 * a + 4 * b + 3, 12 * a + 7 * b + 6) = (k, s) := by
+  have hs' : (s : ℤ) ^ 2 = 3 * (k : ℤ) ^ 2 + 3 * (k : ℤ) + 1 := by
+    unfold value at hs
+    exact_mod_cast hs
+  let u : ℤ := 2 * (s : ℤ)
+  let v : ℤ := 2 * (k : ℤ) + 1
+  have hpell : u ^ 2 - 3 * v ^ 2 = 1 := by
+    dsimp [u, v]
+    linear_combination 4 * hs'
+  have hu : 0 ≤ u := by dsimp [u]; positivity
+  have hv : 5 ≤ v := by
+    have h : 2 ≤ (k : ℤ) := by exact_mod_cast hk
+    dsimp [v]
+    omega
+  have hv2 : 25 ≤ v ^ 2 := by
+    nlinarith only [mul_nonneg (show 0 ≤ v - 5 by omega) (show 0 ≤ v + 5 by omega)]
+  have hleft : 4 * u < 7 * v := by
+    by_contra! he
+    have hm := mul_nonneg (show 0 ≤ 4 * u - 7 * v by omega)
+      (show 0 ≤ 4 * u + 7 * v by omega)
+    nlinarith only [hm, hpell, hv2]
+  have hright : 12 * v < 7 * u := by
+    by_contra! he
+    have hm := mul_nonneg (show 0 ≤ 12 * v - 7 * u by omega)
+      (show 0 ≤ 12 * v + 7 * u by omega)
+    nlinarith only [hm, hpell, sq_nonneg v]
+  have hdrop : 3 * v < 2 * u := by
+    by_contra! he
+    have hm := mul_nonneg (show 0 ≤ 3 * v - 2 * u by omega)
+      (show 0 ≤ 3 * v + 2 * u by omega)
+    nlinarith only [hm, hpell, sq_nonneg v]
+  dsimp [u, v] at hleft hright hdrop
+  let A : ℤ := 7 * (k : ℤ) - 4 * (s : ℤ) + 3
+  let B : ℤ := 7 * (s : ℤ) - 12 * (k : ℤ) - 6
+  have hA : 0 ≤ A := by dsimp [A]; omega
+  have hB : 0 ≤ B := by dsimp [B]; omega
+  let a : ℕ := A.toNat
+  let b : ℕ := B.toNat
+  have ha : (a : ℤ) = A := Int.toNat_of_nonneg hA
+  have hb : (b : ℤ) = B := Int.toNat_of_nonneg hB
+  have hlt : (a : ℤ) < (k : ℤ) := by
+    rw [ha]
+    dsimp [A]
+    omega
+  have hsq : (b : ℤ) ^ 2 = 3 * (a : ℤ) ^ 2 + 3 * (a : ℤ) + 1 := by
+    rw [ha, hb]
+    dsimp [A, B]
+    linear_combination hs'
+  have hf : 7 * (a : ℤ) + 4 * (b : ℤ) + 3 = (k : ℤ) := by
+    rw [ha, hb]
+    dsimp [A, B]
+    ring
+```

@@ -1,0 +1,15 @@
+import Mathlib
+#check Finset.sum_fiberwise_of_maps_to
+#check Finset.sum_fiberwise_eq_sum_filter
+#check Finset.card_bij
+#check Finset.card_bij'
+#check Finset.card_image_of_injective
+#check Finset.sum_congr
+#check Finset.mul_sum
+#check Finset.smul_sum
+#check Finset.sum_const
+#check addOrderOf_nsmul
+#check nsmul_eq_zero_of_le
+#check isOfFinAddOrder_nsmul_iff
+#check IsOfFinAddOrder.of_nsmul
+#check WeierstrassCurve.Affine.Point.map_id

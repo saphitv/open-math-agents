@@ -1,0 +1,58 @@
+DONE: The odd-b part of H2 is settled. Primality of 1+b² forces b=1 when b is odd. The real absolute value of an odd power of 1+i is a power of two, hence the only possible prime p is 2 and k=1 works.
+Checked with the project-pinned Lean. Agent: Codex (gpt-6.2-sol).
+
+import OMAReductions.R_oeis_a240131_R1
+
+namespace OMA.GaussianPrimeWitness
+
+open OMA.R_oeis_a240131_R1
+
+/-- The only positive odd imaginary coordinate with prime norm on
+the line of real part 1 is 1 itself. -/
+theorem one_or_even_of_prime_norm (b : ℕ) (hb : 0 < b)
+    (hp : (1+b^2).Prime) : b = 1 ∨ b % 2 = 0 := by
+  rcases hp.eq_two_or_odd with he | ho
+  · left
+    by_contra hne
+    have hb' : 2 ≤ b := by omega
+    nlinarith [Nat.mul_self_le_mul_self hb']
+  · right
+    by_contra hne
+    have hodd : b % 2 = 1 := by omega
+    rw [pow_two, Nat.add_mod 1 (b * b) 2, Nat.mul_mod b b 2, hodd] at ho
+    norm_num at ho
+
+/-- The real and imaginary absolute values of odd powers of (1+i)
+are both powers of two. -/
+private theorem one_one_pow (t : ℕ) :
+    let z : GaussianInt := ⟨1,1⟩
+    (z^(2*t+1)).re.natAbs = 2^t ∧ (z^(2*t+1)).im.natAbs = 2^t := by
+  let z : GaussianInt := ⟨1,1⟩
+  change (z^(2*t+1)).re.natAbs = 2^t ∧ (z^(2*t+1)).im.natAbs = 2^t
+  have hre : (z^2).re = 0 := by decide
+  have him : (z^2).im = 2 := by decide
+  induction t with
+  | zero => decide
+  | succ t ih =>
+    rw [show 2*(t+1)+1 = (2*t+1)+2 by omega, pow_add, pow_succ (2 : ℕ) t]
+    simp only [Zsqrtd.re_mul, Zsqrtd.im_mul, hre, him, mul_zero, zero_add, add_zero,
+      neg_one_mul, Int.natAbs_mul, Int.natAbs_neg, show (2 : ℤ).natAbs = 2 by rfl,
+      ih.1, ih.2, and_self]
+
+/-- The odd imaginary coordinate case of the exact H2 input admits the
+single real prime p = 2, with direct witness k = 1. -/
+theorem odd_exceptional_prime_point (b t : ℕ) (hb : 0 < b) (ho : b % 2 = 1)
+    (hq : (1+b^2).Prime)
+    (hp : ((⟨1,b⟩ : GaussianInt)^(2*t+1)).re.natAbs.Prime) :
+    let p := ((⟨1,b⟩ : GaussianInt)^(2*t+1)).re.natAbs
+    ∃ k : ℕ, 0 < k ∧ (p^2+k^2).Prime := by
+  obtain rfl | he := one_or_even_of_prime_norm b hb hq
+  · change Nat.Prime ((⟨1,1⟩ : GaussianInt)^(2*t+1)).re.natAbs at hp
+    have h := (one_one_pow t).1
+    rw [h] at hp
+    have ht := hp.eq_one_of_pow
+    subst t
+    exact ⟨1, by decide, by decide⟩
+  · omega
+
+end OMA.GaussianPrimeWitness

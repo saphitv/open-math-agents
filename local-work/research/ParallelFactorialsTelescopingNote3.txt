@@ -1,0 +1,46 @@
+DONE: ParallelFactorialsTelescoping.lean, part 3 of 3. Concatenate the code blocks in order.
+```lean
+  have hterm (i : ℕ) : a (i+N) = term (N+1+i) (g (N+1+i)) := by
+    have hlarge : 2 ≤ f (N+1+i) := hN.trans (hf (by omega))
+    have horder : g (N+1+i)+2 = f (N+1+i) := Nat.sub_add_cancel hlarge
+    dsimp only [a]
+    rw [show i+N+2 = (i+N+1)+1 by omega, term_eq_product,
+      show i+N+1 = N+1+i by omega]
+    unfold term
+    rw [← horder]
+    simp only [Nat.add_assoc]
+  have ht : HasSum (fun i => a (i+N))
+      (potential (N+1) (g (N+1)) - ∑' i : ℕ, jump g (N+1+i)) := by
+    simp_rw [hterm]
+    exact (tail_identity hg (N+1)).2
+  have hs : Summable a := ht.summable.comp_nat_add
+  let r : ℚ := ∑ i ∈ range N, (∏ j ∈ Icc (i+2) (i+1+f (i+1)), (j : ℚ))⁻¹
+  let p : ℚ := ((N+1).factorial : ℚ) /
+    (((g (N+1) : ℚ)+1) * (N+1+g (N+1)+1).factorial)
+  refine ⟨(tail_identity hg (N+1)).1, r+p, ?_⟩
+  change (∑' i : ℕ, a i) = ((r+p : ℚ) : ℝ) - ∑' i : ℕ, jump g (N+1+i)
+  rw [← hs.sum_add_tsum_nat_add N, ht.tsum_eq]
+  simp only [r, p, a, potential, Rat.cast_add, Rat.cast_sum, Rat.cast_inv, Rat.cast_prod,
+    Rat.cast_natCast, Rat.cast_div, Rat.cast_mul, Rat.cast_one]
+  ring
+
+/-- For the monotone unbounded case, irrationality is exactly the
+irrationality of the convergent sum supported at strict increases of f. -/
+theorem irrational_iff_jump_sum {f : ℕ → ℕ} (hf : Monotone f)
+    (hunbounded : Tendsto f atTop atTop) :
+    ∃ N : ℕ, Summable (fun i : ℕ => jump (fun n => f n-2) (N+1+i)) ∧
+      (Irrational (Erdos270.series f) ↔
+        Irrational (∑' i : ℕ, jump (fun n => f n-2) (N+1+i))) := by
+  obtain ⟨N, hN⟩ := tendsto_atTop_atTop.mp hunbounded 2
+  obtain ⟨hs, q, hq⟩ := series_eq_rat_sub_jumps hf N (hN _ (by omega))
+  exact ⟨N, hs, by rw [hq]; exact irrational_ratCast_sub_iff⟩
+
+#print axioms sum_constant_order
+#print axioms sum_terms_and_jumps
+#print axioms tail_identity
+#print axioms series_eq_potential_sub_jumps
+#print axioms tail_le_potential
+#print axioms series_eq_rat_sub_jumps
+#print axioms irrational_iff_jump_sum
+end OMA.FactorialTelescoping
+```

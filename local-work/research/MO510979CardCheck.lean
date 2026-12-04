@@ -1,0 +1,9 @@
+import Mathlib
+#check Fin.castAddEmb
+#check Fin.natAddEmb
+#check Fin.castAdd
+#check Finset.card_map
+#check Finset.sum_le_sum
+#check Nat.coprime_succ_self
+#check Nat.Coprime
+#check Nat.choose_two_right

@@ -1,0 +1,28 @@
+DONE: At a regular point the Jacobian algebra vanishes because any nonzero derivative at the origin is a unit as an analytic germ. For the isolated critical case, the checked dimension lemma identifies the remaining analytic step: show the complexification of the real Jacobian algebra is the tensor product of the complex Jacobian algebra and its conjugate. The dimension lemma alone does not establish this identification.
+
+/-- A nonzero first partial at the origin makes the Jacobian ideal the entire germ ring. -/
+theorem jacobian_eq_top_of_regular {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : E → 𝕜} (hf : AnalyticAt 𝕜 f 0)
+    (v : E) (hv : fderiv 𝕜 f 0 v ≠ 0) : jacobian 𝕜 E f = ⊤ := by
+  let d (x : E) := fderiv 𝕜 f x v
+  have hd : AnalyticAt 𝕜 d 0 := ((ContinuousLinearMap.apply 𝕜 𝕜 v).analyticAt _).comp hf.fderiv
+  let a : localAnalytic 𝕜 E := ⟨Germ.ofFun d, d, hd, rfl⟩
+  let b : localAnalytic 𝕜 E := ⟨Germ.ofFun (fun x => (d x)⁻¹), _, hd.inv hv, rfl⟩
+  have hb : b * a = 1 := by
+    apply Subtype.ext
+    change Germ.ofFun (fun x => (d x)⁻¹ * d x) = Germ.ofFun (l := 𝓝 0) (fun _ => 1)
+    exact Germ.coe_eq.mpr ((hd.continuousAt.eventually_ne hv).mono fun x hx => inv_mul_cancel₀ hx)
+  apply (Ideal.eq_top_iff_one _).mpr
+  rw [← hb]
+  exact (jacobian 𝕜 E f).mul_mem_left b (Ideal.subset_span ⟨v, rfl⟩)
+
+open scoped TensorProduct
+
+/-- Once the complexification is identified with the two Jacobian factors, their dimensions
+give the square. The analytic identification is a separate hypothesis here. -/
+theorem dimension_of_complexification {R A B : Type*} [AddCommGroup R] [Module ℝ R]
+    [AddCommGroup A] [Module ℂ A] [AddCommGroup B] [Module ℂ B]
+    (h : (ℂ ⊗[ℝ] R) ≃ₗ[ℂ] (A ⊗[ℂ] B)) (hc : Module.finrank ℂ B = Module.finrank ℂ A) :
+    Module.finrank ℝ R = (Module.finrank ℂ A)^2 := by
+  simpa only [Module.finrank_baseChange, Module.finrank_tensorProduct, hc, pow_two] using h.finrank_eq
+

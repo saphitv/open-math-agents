@@ -1,0 +1,54 @@
+DONE: Concrete certificate. The two exceptions are the only ones up to 5,000. Every even number above the published cutoff through 1,500,000 is covered, so any next exception is at least 1,500,002. Continue after the preceding coverage lemma in OMA.S_oeis_a240583.
+
+private def earlyBank : List ℕ := [167, 439, 863, 367, 1831, 239, 79, 1871, 223, 983, 47, 1087, 911, 1231, 2383, 719, 191, 607, 263, 823]
+
+set_option maxRecDepth 15000 in
+private theorem earlyTerms : ∀ p ∈ earlyBank, IsTerm p := by
+  have hc : earlyBank.all checkTerm = true := by decide +kernel
+  exact fun p hp => checkTerm_sound (List.all_eq_true.mp hc p hp)
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 40000000 in
+private theorem earlyChecks : checkWindow earlyBank [104, 128] 48 2477 = true := by decide +kernel
+
+private def laterBank : List ℕ := [1493719, 1493207, 1492103, 1493071, 1499471, 1492303, 1494359, 1494607, 1498391, 1491271, 1488959, 1498279, 1495687, 1490183, 1487383, 1496927, 1492879, 1495463, 1487623, 1487159, 1487743]
+
+set_option maxRecDepth 15000 in
+private theorem laterTerms : ∀ p ∈ laterBank, IsTerm p := by
+  have hc : laterBank.all checkTerm = true := by decide +kernel
+  exact fun p hp => checkTerm_sound (List.all_eq_true.mp hc p hp)
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 40000000 in
+private theorem laterChecks : checkWindow laterBank [] 1488696 5653 = true := by decide +kernel
+
+theorem early_range (e : ℕ) (h : e ≤ 5000) :
+    Exceptional e ↔ e = 104 ∨ e = 128 := by
+  constructor
+  · rintro ⟨he, ⟨k, hk⟩, hno⟩
+    have hj : k - 24 < 2477 := by omega
+    have ha : 48 + 2*(k-24) = e := by omega
+    have hc := checkWindow_sound earlyTerms earlyChecks hj
+    rw [ha] at hc
+    simpa using hc.resolve_right hno
+  · rintro (rfl | rfl)
+    · exact exceptions104and128.1
+    · exact exceptions104and128.2
+
+theorem later_range {e : ℕ} (lo : 1488694 < e) (hi : e ≤ 1500000) : ¬ Exceptional e := by
+  rintro ⟨_, ⟨k, hk⟩, hno⟩
+  have hj : k - 744348 < 5653 := by omega
+  have ha : 1488696 + 2*(k-744348) = e := by omega
+  have hc := checkWindow_sound laterTerms laterChecks hj
+  rw [ha] at hc
+  exact hno (hc.resolve_left (by simp))
+
+/-- Any later exception is at least 1,500,002. This includes the case of infinity. -/
+theorem nextException_lower : (1500002 : WithTop ℕ) ≤ nextException := by
+  apply le_sInf
+  rintro _ ⟨e, ⟨lo, he⟩, rfl⟩
+  have hb : 1500000 < e := by
+    by_contra! hn
+    exact later_range lo hn he
+  obtain ⟨k, hk⟩ := he.2.1
+  exact WithTop.coe_le_coe.mpr (show (1500002 : ℕ) ≤ e by omega)

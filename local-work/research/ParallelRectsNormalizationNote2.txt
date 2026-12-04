@@ -1,0 +1,68 @@
+DONE: ParallelRectsNormalization.lean, part 2 of 5. Concatenate the code blocks in order.
+```lean
+  change |θ.cos| + 1/2 * |θ.sin| ≤ 1 ∧ |θ.sin| + 1/2 * |θ.cos| ≤ 1 at hp
+  have hn : |θ.cos| ^ 2 + |θ.sin| ^ 2 = 1 := by
+    simpa only [sq_abs] using θ.cos_sq_add_sin_sq
+  rcases le_total |θ.sin| |θ.cos| with h|h
+  · exact Or.inl (abs_eq_zero.mp
+      (smaller_zero (abs_nonneg _) (abs_nonneg _) h hn (by linarith [hp.1])))
+  · exact Or.inr (abs_eq_zero.mp
+      (smaller_zero (abs_nonneg _) (abs_nonneg _) h (by linarith [hn]) (by linarith [hp.2])))
+
+#print axioms projections
+#print axioms first_axis_aligned
+
+private theorem rect_mem {r : Rectangle} (u v : ℝ) :
+    (u, v) ∈ r.toSet ↔
+      ∃ x y : ℝ, 0 ≤ x ∧ x ≤ 1 ∧ 0 ≤ y ∧ y ≤ 1 ∧
+        r.start.1 + r.width*x*r.rotation.cos - r.height*y*r.rotation.sin = u ∧
+        r.start.2 + r.width*x*r.rotation.sin + r.height*y*r.rotation.cos = v := by
+  constructor
+  · rintro ⟨_, ⟨⟨x,y⟩, h, rfl⟩, he⟩
+    exact ⟨x, y, h.1, h.2.1, h.2.2.1, h.2.2.2,
+      congrArg Prod.fst he, congrArg Prod.snd he⟩
+  · rintro ⟨x,y,hx,hx',hy,hy',hu,hv⟩
+    exact ⟨_, ⟨(x,y), ⟨hx,hx',hy,hy'⟩, rfl⟩, Prod.ext hu hv⟩
+
+/-- Every contained first tile is a horizontal or vertical full-span strip
+of thickness one half. The offset lies between zero and one half. -/
+theorem first_is_strip (c : Configuration) (hc : (c.rect 0).toSet ⊆ unitSquare) :
+    ∃ t : ℝ, 0 ≤ t ∧ t ≤ 1/2 ∧
+      ((c.rect 0).toSet = Set.Icc 0 1 ×ˢ Set.Icc t (t + 1/2) ∨
+       (c.rect 0).toSet = Set.Icc t (t + 1/2) ×ˢ Set.Icc 0 1) := by
+  let r := c.rect 0
+  have hw : r.width = 1 := by norm_num [r, c.rect_width]
+  have hh : r.height = 1/2 := by norm_num [r, c.rect_height]
+  have h00 := corner hc (x := 0) (y := 0) (by norm_num) (by norm_num)
+  have h11 := corner hc (x := 1) (y := 1) (by norm_num) (by norm_num)
+  have hangle := first_axis_aligned c hc
+  change r.rotation.sin = 0 ∨ r.rotation.cos = 0 at hangle
+  have hnorm := r.rotation.cos_sq_add_sin_sq
+  change rigidMotion r.start r.rotation (scale r.width r.height (0,0)) ∈ unitSquare at h00
+  change rigidMotion r.start r.rotation (scale r.width r.height (1,1)) ∈ unitSquare at h11
+  simp only [unitSquare, Set.mem_ofPred_eq, rigidMotion, scale, hw, hh, mul_zero, mul_one,
+    zero_mul, sub_zero, add_zero] at h00 h11
+  change ∃ t : ℝ, 0 ≤ t ∧ t ≤ 1/2 ∧
+      (r.toSet = Set.Icc 0 1 ×ˢ Set.Icc t (t + 1/2) ∨
+       r.toSet = Set.Icc t (t + 1/2) ×ˢ Set.Icc 0 1)
+  rcases hangle with hs | hc'
+  · have hc₁ : r.rotation.cos = 1 ∨ r.rotation.cos = -1 := by
+      have hp : (r.rotation.cos - 1)*(r.rotation.cos + 1) = 0 := by nlinarith only [hnorm, hs]
+      rcases mul_eq_zero.mp hp with hp | hp
+      · exact Or.inl (by linarith)
+      · exact Or.inr (by linarith)
+    rcases hc₁ with hc₁ | hc₁
+    · simp [hs, hc₁] at h11
+      have hx : r.start.1 = 0 := by linarith only [h00.1, h11.2.1]
+      refine ⟨r.start.2, h00.2.2.1, by linarith only [h11.2.2.2], Or.inl ?_⟩
+      ext ⟨u,v⟩
+      rw [rect_mem]
+      simp only [Set.mem_prod, Set.mem_Icc, hw, hh, hs, hc₁, hx, one_mul, mul_one, mul_zero,
+        sub_zero, zero_add, add_zero]
+      constructor
+      · rintro ⟨x,y,hx,hx',hy,hy',rfl,he⟩
+        exact ⟨⟨hx,hx'⟩, by constructor <;> linarith⟩
+      · rintro ⟨⟨hu,hu'⟩,hv,hv'⟩
+        refine ⟨u, 2*(v-r.start.2), hu,hu',?_,?_,rfl,?_⟩ <;> linarith
+    · simp [hs, hc₁, sub_eq_add_neg] at h11
+```

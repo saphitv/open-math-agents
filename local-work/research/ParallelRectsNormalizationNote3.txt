@@ -1,0 +1,83 @@
+DONE: ParallelRectsNormalization.lean, part 3 of 5. Concatenate the code blocks in order.
+```lean
+      have hx : r.start.1 = 1 := by linarith only [h00.2.1, h11.1]
+      refine ⟨r.start.2 - 1/2, by linarith only [h11.2.2.1],
+        by linarith only [h00.2.2.2], Or.inl ?_⟩
+      ext ⟨u,v⟩
+      rw [rect_mem]
+      simp only [Set.mem_prod, Set.mem_Icc, hw, hh, hs, hc₁, hx, one_mul, mul_neg, mul_one,
+        mul_zero, sub_zero, add_zero]
+      constructor
+      · rintro ⟨x,y,hx,hx',hy,hy',he,he'⟩
+        exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+      · rintro ⟨⟨hu,hu'⟩,hv,hv'⟩
+        refine ⟨1-u, 2*(r.start.2-v), ?_,?_,?_,?_,?_,?_⟩ <;> linarith
+  · have hs₁ : r.rotation.sin = 1 ∨ r.rotation.sin = -1 := by
+      have hp : (r.rotation.sin - 1)*(r.rotation.sin + 1) = 0 := by nlinarith only [hnorm, hc']
+      rcases mul_eq_zero.mp hp with hp | hp
+      · exact Or.inl (by linarith)
+      · exact Or.inr (by linarith)
+    rcases hs₁ with hs₁ | hs₁
+    · simp [hc', hs₁] at h11
+      have hy : r.start.2 = 0 := by linarith only [h00.2.2.1, h11.2.2.2]
+      refine ⟨r.start.1 - 1/2, by linarith only [h11.1],
+        by linarith only [h00.2.1], Or.inr ?_⟩
+      ext ⟨u,v⟩
+      rw [rect_mem]
+      simp only [Set.mem_prod, Set.mem_Icc, hw, hh, hc', hs₁, hy, one_mul, mul_one, mul_zero,
+        add_zero, zero_add]
+      constructor
+      · rintro ⟨x,y,hx,hx',hy,hy',he,rfl⟩
+        exact ⟨⟨by linarith,by linarith⟩, hx,hx'⟩
+      · rintro ⟨⟨hu,hu'⟩,hv,hv'⟩
+        refine ⟨v, 2*(r.start.1-u), hv,hv',?_,?_,?_,rfl⟩ <;> linarith
+    · simp [hc', hs₁, sub_eq_add_neg] at h11
+      have hy : r.start.2 = 1 := by linarith only [h00.2.2.2, h11.2.2.1]
+      refine ⟨r.start.1, h00.1, by linarith only [h11.2.1], Or.inr ?_⟩
+      ext ⟨u,v⟩
+      rw [rect_mem]
+      simp only [Set.mem_prod, Set.mem_Icc, hw, hh, hc', hs₁, hy, one_mul, mul_neg, mul_one,
+        mul_zero, add_zero]
+      constructor
+      · rintro ⟨x,y,hx,hx',hy,hy',he,he'⟩
+        exact ⟨⟨by linarith,by linarith⟩, ⟨by linarith,by linarith⟩⟩
+      · rintro ⟨⟨hu,hu'⟩,hv,hv'⟩
+        refine ⟨1-v, 2*(u-r.start.1), ?_,?_,?_,?_,?_,?_⟩ <;> linarith
+
+#print axioms first_is_strip
+
+
+/-- Quarter-turn about the center of the unit square. -/
+private def quarterTurn : (ℝ × ℝ) ≃ₜ (ℝ × ℝ) where
+  toFun p := (1 - p.2, p.1)
+  invFun p := (p.2, 1 - p.1)
+  left_inv p := by
+    apply Prod.ext
+    · rfl
+    · change 1 - (1 - p.2) = p.2
+      ring
+  right_inv p := by
+    apply Prod.ext
+    · change 1 - (1 - p.1) = p.1
+      ring
+    · rfl
+  continuous_toFun := (continuous_const.sub continuous_snd).prodMk continuous_fst
+  continuous_invFun := continuous_snd.prodMk (continuous_const.sub continuous_fst)
+
+private theorem quarterTurn_mem (p : ℝ × ℝ) : quarterTurn p ∈ unitSquare ↔ p ∈ unitSquare := by
+  change (0 ≤ 1 - p.2 ∧ 1 - p.2 ≤ 1 ∧ 0 ≤ p.1 ∧ p.1 ≤ 1) ↔
+    (0 ≤ p.1 ∧ p.1 ≤ 1 ∧ 0 ≤ p.2 ∧ p.2 ≤ 1)
+  constructor
+  · rintro ⟨h₀,h₁,h₂,h₃⟩
+    exact ⟨h₂,h₃,by linarith,by linarith⟩
+  · rintro ⟨h₀,h₁,h₂,h₃⟩
+    exact ⟨by linarith,by linarith,h₀,h₁⟩
+
+private theorem rotated_vertical (t : ℝ) :
+    quarterTurn '' (Set.Icc t (t + 1/2) ×ˢ Set.Icc 0 1) =
+      Set.Icc 0 1 ×ˢ Set.Icc t (t + 1/2) := by
+  ext p
+  constructor
+  · rintro ⟨q,hq,rfl⟩
+    change (t ≤ q.1 ∧ q.1 ≤ t + 1/2) ∧ (0 ≤ q.2 ∧ q.2 ≤ 1) at hq
+```

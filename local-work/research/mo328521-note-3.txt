@@ -1,0 +1,70 @@
+DONE: Complete Lean proof of MO 328521, part 3/5. Concatenate the code after the headers in order.
+
+private theorem dadd {f g a b : DiskFn} (hf : IsDerivative f a) (hg : IsDerivative g b) :
+    IsDerivative (f+g) (a+b) := by
+  intro z hz
+  simpa only [val_add, Pi.add_apply] using (hf z hz).add (hg z hz)
+private theorem dsmul {f a : DiskFn} (hf : IsDerivative f a) (c : ℂ) :
+    IsDerivative (c • f) (c • a) := by
+  intro z hz
+  rw [val_smul,val_smul]
+  exact (hf z hz).const_mul c
+private theorem dunique {f a b : DiskFn} (ha : IsDerivative f a) (hb : IsDerivative f b) : a = b :=
+  agree (fun z hz => (ha z hz).unique (hb z hz))
+
+private theorem boundedD {V : Submodule ℂ DiskFn} [FiniteDimensional ℂ V] (hv : Invariant V) :
+    ∃ D : V →L[ℂ] V, ∀ f : V, IsDerivative f (D f) := by
+  classical
+  choose g hg hd using fun f : V => hv f f.property
+  let L : V →ₗ[ℂ] V :=
+    { toFun := fun f => ⟨g f, hg f⟩
+      map_add' := fun f f' => Subtype.ext (dunique (hd (f+f')) (dadd (hd f) (hd f')))
+      map_smul' := fun c f => Subtype.ext (dunique (hd (c • f)) (dsmul (hd f) c)) }
+  exact ⟨L.toContinuousLinearMap, hd⟩
+
+/-- A polynomial in f vanishing at all sample points forces f to have finite image on a connected disk. -/
+private theorem algebra_constant {V : Submodule ℂ DiskFn} {s : Finset Disk}
+    (hs : ∀ f : V, (∀ z ∈ s, (f : DiskFn) z = 0) → f = 0)
+    (hm : ∀ f ∈ V, ∀ g ∈ V, f*g ∈ V) {f : DiskFn} (hf : f ∈ V) :
+    ∃ c : ℂ, ∀ z : Disk, f z = c := by
+  classical
+  let poly (t : Finset Disk) : DiskFn := f * ∏ y ∈ t, (f - ContinuousMap.const _ (f y))
+  have hp (t : Finset Disk) : poly t ∈ V := by
+    induction t using Finset.induction_on with
+    | empty => simpa [poly] using hf
+    | @insert y t hy ih =>
+      have he : poly (insert y t) = poly t * f - f y • poly t := by
+        ext z
+        simp [poly,Finset.prod_insert hy,smul_eq_mul]
+        ring
+      rw [he]
+      exact V.sub_mem (hm _ ih _ hf) (V.smul_mem _ ih)
+  have hz : poly s = 0 := congrArg Subtype.val (hs ⟨_,hp s⟩ (by
+    intro z hzs
+    simp only [poly,ContinuousMap.mul_apply,ContinuousMap.coe_prod,Finset.prod_apply,
+      ContinuousMap.sub_apply,ContinuousMap.const_apply]
+    exact mul_eq_zero_of_right _ (Finset.prod_eq_zero hzs (sub_self _))))
+  have hfin : (range f).Finite := by
+    apply ((s.image f).finite_toSet.insert 0).subset
+    rintro _ ⟨z,rfl⟩
+    have hh := congrArg (fun k : DiskFn => k z) hz
+    simp only [poly,ContinuousMap.mul_apply,ContinuousMap.coe_prod,Finset.prod_apply,
+      ContinuousMap.sub_apply,ContinuousMap.const_apply,ContinuousMap.zero_apply,mul_eq_zero,
+      Finset.prod_eq_zero_iff,sub_eq_zero] at hh
+    rcases hh with h | ⟨y,hy,he⟩
+    · exact Or.inl h
+    · exact Or.inr (Finset.mem_image.mpr ⟨y,hy,he.symm⟩)
+  have hconn : IsPreconnected (range f) := by
+    have : PreconnectedSpace Disk := isPreconnected_iff_preconnectedSpace.mp (convex_closedBall (0:ℂ) 1).isPreconnected
+    exact isPreconnected_range f.continuous
+  let z0 : Disk := ⟨0, mem_closedBall_self zero_le_one⟩
+  exact ⟨f z0, fun z => (hconn.isDiscrete_iff_subsingleton.mp hfin.isDiscrete) ⟨z,rfl⟩ ⟨z0,rfl⟩⟩
+
+private noncomputable def orbit {n : ℕ} (A : Vec n →L[ℂ] Vec n) (v : Vec n) (z : ℂ) : Vec n :=
+  by classical exact NormedSpace.exp (z • A) v
+
+private theorem orbit_deriv {n : ℕ} (A : Vec n →L[ℂ] Vec n) (v : Vec n) (z : ℂ) :
+    HasDerivAt (orbit A v) (A (orbit A v z)) z := by
+  unfold orbit
+  simpa only [mul_apply_eq_comp, map_zero, zero_add, add_zero] using
+    (hasDerivAt_exp_smul_const' A z).clm_apply (hasDerivAt_const z v)

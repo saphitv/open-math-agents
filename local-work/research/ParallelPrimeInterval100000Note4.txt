@@ -1,0 +1,59 @@
+DONE: ParallelPrimeInterval100000.lean, part 4 of 4. Concatenate the code blocks in order.
+```lean
+  by_cases h2 : n < 4663
+  · apply chain_covers block2 2297 n block2_ok (by omega)
+    change n < 4663
+    exact h2
+  by_cases h3 : n < 8011
+  · apply chain_covers block3 4663 n block3_ok (by omega)
+    change n < 8011
+    exact h3
+  by_cases h4 : n < 12373
+  · apply chain_covers block4 8011 n block4_ok (by omega)
+    change n < 12373
+    exact h4
+  by_cases h5 : n < 17669
+  · apply chain_covers block5 12373 n block5_ok (by omega)
+    change n < 17669
+    exact h5
+  by_cases h6 : n < 23911
+  · apply chain_covers block6 17669 n block6_ok (by omega)
+    change n < 23911
+    exact h6
+  by_cases h7 : n < 31091
+  · apply chain_covers block7 23911 n block7_ok (by omega)
+    change n < 31091
+    exact h7
+  by_cases h8 : n < 39313
+  · apply chain_covers block8 31091 n block8_ok (by omega)
+    change n < 39313
+    exact h8
+  by_cases h9 : n < 48589
+  · apply chain_covers block9 39313 n block9_ok (by omega)
+    change n < 48589
+    exact h9
+  by_cases h10 : n < 58789
+  · apply chain_covers block10 48589 n block10_ok (by omega)
+    change n < 58789
+    exact h10
+  by_cases h11 : n < 70019
+  · apply chain_covers block11 58789 n block11_ok (by omega)
+    change n < 70019
+    exact h11
+  by_cases h12 : n < 82307
+  · apply chain_covers block12 70019 n block12_ok (by omega)
+    change n < 82307
+    exact h12
+  by_cases h13 : n < 95633
+  · apply chain_covers block13 82307 n block13_ok (by omega)
+    change n < 95633
+    exact h13
+  apply chain_covers block14 95633 n block14_ok (by omega)
+  change n < 100193
+  omega
+
+end OMA.A127441
+
+#print axioms OMA.A127441.iff_prime_starts
+#print axioms OMA.A127441.verified_through_100000
+```

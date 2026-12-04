@@ -1,0 +1,26 @@
+DONE: Kernel-checked partial result, part 2/3. Exact integer comparisons at 28, 29 and 30 give the lower bound for every later index.
+set_option exponentiation.threshold 50000 in
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 600000 in
+theorem certified_log_tail (ρ : ℝ) (hr : 1 < ρ) (hc : ρ^3 = ρ^2+1) (k : ℕ) :
+    0.05588263 * ρ^(28+k) ≤ Real.log (b (28+k) : ℝ) := by
+  apply log_growth_lower ρ _ hc 28 (by decide) _ k
+  intro i hi
+  have hu := upper_rho ρ hr hc
+  have hr₀ : 0 ≤ ρ := by linarith
+  calc
+    _ ≤ 0.05588263 * (1.465571232 : ℝ)^(28+i) := by gcongr
+    _ ≤ _ := by
+      interval_cases i
+      · exact le_trans (by norm_num)
+          (binary_certificate 28 3570 80384 33371 (by decide) (by decide) (by decide))
+      · exact le_trans (by norm_num)
+          (binary_certificate 29 5239 127933 34744 (by decide) (by decide) (by decide))
+      · exact le_trans (by norm_num)
+          (binary_certificate 30 7686 130529 34803 (by decide) (by decide) (by decide))
+
+private theorem strict_exp_bound : 1.05747356 < Real.exp 0.05588263 := by
+  have h := Real.sum_le_exp_of_nonneg (by norm_num : (0:ℝ) ≤ 0.05588263) 6
+  norm_num [Finset.sum_range_succ, Nat.factorial_succ] at h
+  linarith
+

@@ -1,0 +1,93 @@
+DONE: MO 327324 checked partial Lean file, part 5/9. Concatenate code blocks in order.
+```lean
+      Metric.isClosed_sphere.measurableSet hκ hε
+  refine ⟨t,r,hu,hr,hd,?_⟩
+  rwa [Measure.restrict_apply' Metric.isClosed_sphere.measurableSet,inter_eq_left.mpr sdiff_subset] at hm
+
+theorem round_ball_hausdorff [FiniteDimensional ℝ E] [BorelSpace E] {n : ℕ}
+    (hdim : Module.finrank ℝ E = n + 1) {K : Set E}
+    (hK : IsCompact K) (hinside : K ⊆ ball 0 1) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∃ (t : Finset E) (r : E → ℝ), (↑t : Set E) ⊆ sphere 0 1 ∧
+      (∀ u ∈ t, 0 < r u ∧ Disjoint (cap u (r u)) K) ∧
+      (↑t : Set E).PairwiseDisjoint (fun u => cap u (r u)) ∧
+      Measure.hausdorffMeasure (n : ℝ) (sphere (0:E) 1 \ ⋃ u ∈ t, cap u (r u)) < ε :=
+  round_ball _ (MO327324Cover.sphere_hausdorffMeasure_lt_top hdim).ne hK hinside hε
+
+end MO327324Round
+#print axioms MO327324Round.round_ball_hausdorff
+
+
+namespace OMA.S_mo_327324
+
+open Metric Set MeasureTheory
+open scoped RealInnerProductSpace ENNReal
+
+theorem canPeel_unitBall (n : ℕ) : CanPeel (ball (0 : Space (n+1)) 1) := by
+  classical
+  intro K hK hin ε hε
+  obtain ⟨t,r,hu,hr,hd,hm⟩ := MO327324Round.round_ball_hausdorff (n := n)
+    (by simp [Space]) hK hin (ENNReal.ofReal_pos.mpr hε)
+  let e := (Fintype.equivFin t).symm
+  let cap (u : Space (n+1)) := MO327324Round.cap u (r u)
+  refine ⟨Fintype.card t,fun i => cap (e i),?_,?_,?_⟩
+  · intro i
+    let u := (e i).val
+    have hut : u ∈ t := (e i).property
+    have hus := hu hut
+    have hun : ‖u‖ = 1 := by simpa [mem_sphere] using hus
+    refine ⟨(isCup_iff_halfspace (convex_ball 0 1)).mpr
+      ⟨innerSL ℝ u,1-(r u)^2/2,?_,MO327324Round.cap_nonempty hus (hr u hut).1,?_⟩,(hr u hut).2⟩
+    · intro hz
+      have hh := congrArg (fun f : Space (n+1) →L[ℝ] ℝ => f u) hz
+      simp [innerSL_apply_apply,hun] at hh
+    · rw [closure_ball 0 one_ne_zero]
+      rfl
+  · intro i j hij
+    exact hd (e i).property (e j).property
+      (fun hh => hij (e.injective (Subtype.ext hh)))
+  · have heq : (⋃ i, cap (e i).val) = ⋃ u ∈ t, cap u := by
+      ext x
+      constructor
+      · intro hx
+        obtain ⟨i,hi⟩ := mem_iUnion.mp hx
+        exact mem_iUnion₂.mpr ⟨(e i).val,(e i).property,hi⟩
+      · intro hx
+        obtain ⟨u,hu,hx⟩ := mem_iUnion₂.mp hx
+        obtain ⟨i,hi⟩ := e.surjective ⟨u,hu⟩
+        exact mem_iUnion.mpr ⟨i,by simpa only [hi] using hx⟩
+    rw [frontier_ball 0 one_ne_zero, heq]
+    simpa [Nat.cast_add,cap] using hm
+
+end OMA.S_mo_327324
+#print axioms OMA.S_mo_327324.canPeel_unitBall
+
+
+namespace OMA.S_mo_327324
+
+open Set Metric MeasureTheory
+open scoped ENNReal NNReal
+
+/-- Translating or applying a nonsingular linear map preserves the peeling property. -/
+theorem canPeel_affineImage {n : ℕ} (hn : 0 < n) {D : Set (Space n)}
+    (hconv : Convex ℝ D) (h : CanPeel D) (A : Space n ≃L[ℝ] Space n) (b : Space n) :
+    CanPeel ((fun x => A x + b) '' D) := by
+  let e : Space n ≃ₜ Space n := A.toHomeomorph.trans (Homeomorph.addRight b)
+  have he (x : Space n) : e x = A x + b := rfl
+  change CanPeel (e '' D)
+  have image_conv : Convex ℝ (e '' D) := by
+    change Convex ℝ ((fun x => A x + b) '' D)
+    simpa [Set.image_image, add_comm] using (hconv.linear_image A.toLinearMap).translate b
+  have image_cup {C : Set (Space n)} (hc : IsCup D C) : IsCup (e '' D) (e '' C) := by
+    obtain ⟨l,t,hl,hne,hC⟩ := (isCup_iff_halfspace hconv).mp hc
+    let L := l.comp A.symm.toContinuousLinearMap
+    have happ (x : Space n) : L (e x) = l x + L b := by simp [L,he]
+    refine (isCup_iff_halfspace image_conv).mpr ⟨L,t+L b,?_,hne.image e,?_⟩
+    · intro hz
+      apply hl
+      ext x
+      have hh := DFunLike.congr_fun hz (A x)
+      simpa [L] using hh
+    · ext y
+      obtain ⟨x,rfl⟩ := e.surjective y
+      rw [← e.image_closure]
+```

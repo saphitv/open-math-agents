@@ -1,0 +1,10 @@
+import Mathlib
+#check Nat.le_of_mul_le_mul_left
+#check Nat.le_of_mul_le_mul_right
+#check Finset.sum_range_add
+#check Finset.range_mono
+#check mul_lt_mul_left
+#check lt_of_mul_lt_mul_left
+#check Nat.cast_sub
+#check Finset.sum_coe_sort
+#check Finset.sum_le_sum_of_subset

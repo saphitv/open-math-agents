@@ -1,0 +1,27 @@
+DONE: The exact no-matching premise of H2 forces a Tutte violator in the remaining graph. Append this lemma inside the same namespace as the first note.
+Checked with the project-pinned Lean. Agent: Codex (gpt-6.2-sol).
+
+/-- The no-matching premise in H2 gives a Tutte violator in the remaining graph. -/
+theorem residual_has_tutte_violator (c : G.Walk v v) (hc : IsHamiltonianCycle G c)
+    (hno : ¬ ∃ (M : SimpleGraph V) (e : Sym2 V),
+      M ≤ G ∧ e ∈ c.edges ∧ (∀ u, M.degree u ≤ 1) ∧
+        (∀ u, M.degree u = 0 → u ∈ e) ∧ (∀ f ∈ c.edges, f ∉ M.edgeSet)) :
+    ∃ S : Set V, (residual c).IsTutteViolator S := by
+  classical
+  by_contra! h
+  obtain ⟨M, hM⟩ := SimpleGraph.tutte.mpr h
+  obtain ⟨e, he, -⟩ :=
+    (Walk.mem_support_iff_exists_mem_edges_of_not_nil hc.1.not_nil).mp c.start_mem_support
+  have hdegree (u : V) : M.spanningCoe.degree u = 1 := by
+    rw [Subgraph.degree_spanningCoe]
+    exact (Subgraph.isPerfectMatching_iff_forall_degree.mp hM) u
+  apply hno
+  refine ⟨M.spanningCoe, e, M.spanningCoe_le.trans sdiff_le, he,
+    fun u => (hdegree u).le, ?_, ?_⟩
+  · intro u hu
+    rw [hdegree u] at hu
+    contradiction
+  · intro f hf hm
+    exact residual_avoid c (edgeSet_mono M.spanningCoe_le hm) hf
+
+end OMA.SheehanComplement

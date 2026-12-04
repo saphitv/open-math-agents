@@ -1,0 +1,85 @@
+DONE: MO 327324 checked partial Lean file, part 6/9. Concatenate code blocks in order.
+```lean
+      simp only [e.injective.mem_set_image, Set.mem_inter_iff, Set.mem_ofPred_eq, happ,
+        add_lt_add_iff_right,hC]
+  intro K hK hin ε hε
+  let k := ‖(A : Space n →L[ℝ] Space n)‖₊
+  have lip : LipschitzWith k e := by
+    change LipschitzWith k ((fun y => y + b) ∘ A)
+    simpa! only [one_mul] using (isometry_add_right b).lipschitz.comp A.lipschitz
+  let d : ℝ := n - 1
+  have hd : 0 ≤ d := by dsimp [d]; exact sub_nonneg.mpr (by exact_mod_cast hn)
+  have ha : (k : ℝ≥0∞)^d ≠ ⊤ := (ENNReal.rpow_lt_top_of_nonneg hd ENNReal.coe_ne_top).ne
+  obtain ⟨c,hc,hsmall⟩ := ENNReal.exists_pos_mul_lt ha (ENNReal.ofReal_pos.mpr hε).ne'
+  obtain ⟨r,hr,hrc⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hc
+  have hr' : 0 < (r : ℝ) := by exact_mod_cast hr
+  obtain ⟨m,C,hC,hdisj,hcov⟩ := h (e ⁻¹' K) (e.isCompact_preimage.mpr hK)
+    (fun x hx => e.injective.mem_set_image.mp (hin hx)) r hr'
+  refine ⟨m,fun i => e '' C i,?_,?_,?_⟩
+  · intro i
+    refine ⟨image_cup (hC i).1,Set.disjoint_left.mpr ?_⟩
+    rintro _ ⟨x,hx,rfl⟩ hk
+    exact Set.disjoint_left.mp (hC i).2 hx hk
+  · intro i j hij
+    exact Set.disjoint_left.mpr (by
+      rintro _ ⟨x,hx,rfl⟩ ⟨y,hy,hxy⟩
+      exact Set.disjoint_left.mp (hdisj hij) hx (e.injective hxy ▸ hy))
+  · have image_diff :
+        e '' (frontier D \ ⋃ i, C i) = frontier (e '' D) \ ⋃ i, e '' C i := by
+      rw [Set.image_sdiff e.injective, e.image_frontier, Set.image_iUnion]
+    rw [← image_diff]
+    refine (lip.hausdorffMeasure_image_le hd _).trans_lt ?_
+    calc
+      _ ≤ (k : ℝ≥0∞)^d * c := by
+        gcongr
+        exact hcov.le.trans (by simpa using hrc.le)
+      _ < _ := by simpa [mul_comm] using hsmall
+
+end OMA.S_mo_327324
+#print axioms OMA.S_mo_327324.canPeel_affineImage
+
+
+namespace OctaCups
+open Set MeasureTheory
+open scoped ENNReal NNReal BigOperators
+
+abbrev E := EuclideanSpace ℝ (Fin 3)
+abbrev Facet := Fin 3 → Bool
+abbrev Vertex := Fin 3 × Bool
+def sg : Bool → ℝ | true => 1 | false => -1
+def weight (x : E) : ℝ := ∑ j, |x j|
+def body : Set E := {x | weight x ≤ 1}
+def core : Set E := {x | weight x ≤ 3/4}
+def patch (b : Facet) : Set E := {x | weight x = 1 ∧ ∀ j, 1/4 < sg (b j) * x j}
+noncomputable def vertex (v : Vertex) : E := sg v.2 • (EuclideanSpace.basisFun (Fin 3) ℝ v.1)
+def cut (f : E →L[ℝ] ℝ) (t : ℝ) : Set E := {x | x ∈ body ∧ t < f x}
+
+private theorem abs_sg (b : Bool) : |sg b| = 1 := by cases b <;> norm_num [sg]
+private theorem sq_sg (b : Bool) : sg b * sg b = 1 := by cases b <;> norm_num [sg]
+
+theorem vertex_mem_body (v : Vertex) : vertex v ∈ body := by
+  change ∑ j, |(sg v.2 • (EuclideanSpace.basisFun (Fin 3) ℝ v.1)) j| ≤ 1
+  simp [EuclideanSpace.basisFun_apply,EuclideanSpace.single, PiLp.single_apply,
+    PiLp.smul_apply,apply_ite abs,abs_sg]
+
+theorem cut_has_vertex (f : E →L[ℝ] ℝ) (t : ℝ) (h : (cut f t).Nonempty) :
+    ∃ v, vertex v ∈ cut f t := by
+  obtain ⟨x,hx,hfx⟩ := h
+  by_contra! hn
+  let B := EuclideanSpace.basisFun (Fin 3) ℝ
+  have HB (j : Fin 3) : |f (B j)| ≤ t := by
+    have hg (b : Bool) : f (vertex (j,b)) ≤ t :=
+      le_of_not_gt fun hh => hn (j,b) ⟨vertex_mem_body _,hh⟩
+    have hp := hg true
+    have hm := hg false
+    simp [vertex,sg] at hp hm
+    rw [show B j = EuclideanSpace.single j 1 from EuclideanSpace.basisFun_apply ..]
+    exact abs_le.mpr ⟨by linarith, hp⟩
+  have ht : 0 ≤ t := (abs_nonneg _).trans (HB 0)
+  have he : ∑ j, x j • B j = x := by
+    simpa only [B,EuclideanSpace.basisFun_repr] using B.sum_repr x
+  have upper : f x ≤ weight x * t := calc
+    f x = ∑ j, x j * f (B j) := by conv_lhs => rw [← he]; simp
+    _ ≤ ∑ j, |x j| * t := Finset.sum_le_sum fun j _ =>
+      (le_abs_self _).trans ((abs_mul _ _).le.trans (mul_le_mul_of_nonneg_left (HB j) (abs_nonneg _)))
+```

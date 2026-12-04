@@ -1,0 +1,40 @@
+DONE: Chinese remainder theorem yields a full progression of inputs avoiding any finite set of primes simultaneously. The modulus is the product of the primes.
+Checked with the project-pinned Lean. Agent: Codex (gpt-6.2-sol).
+
+import OMAReductions.R_Schinzel_schinzel_conjecture_R1
+import Mathlib.Algebra.Polynomial.Taylor
+import Mathlib.Data.Nat.ChineseRemainder
+
+namespace OMA.SchinzelShift
+
+open Polynomial
+open scoped BigOperators
+
+/-- Every finite set of primes can be avoided on one whole arithmetic progression. -/
+theorem schinzel_finite_avoidance {fs : Finset ℤ[X]} (hs : SchinzelCondition fs)
+    (ps : Finset ℕ) (hp : ∀ p ∈ ps, p.Prime) :
+    let M := ∏ p ∈ ps, p
+    ∃ r : ℕ, r < M ∧ ∀ k p : ℕ, p ∈ ps → ∀ f ∈ fs,
+      ¬(p : ℤ) ∣ f.eval ((M * k + r : ℕ) : ℤ) := by
+  classical
+  choose residue hres using fun p hp' => hs p (hp p hp')
+  let a (p : ℕ) := if h : p ∈ ps then residue p h else 0
+  have hnonzero : ∀ p ∈ ps, p ≠ 0 := fun p hp' => (hp p hp').ne_zero
+  have hcop : (ps : Set ℕ).Pairwise Nat.Coprime := by
+    intro p hps q hqs hne
+    exact (Nat.coprime_primes (hp p hps) (hp q hqs)).2 hne
+  let r := Nat.chineseRemainderOfFinset a id ps hnonzero hcop
+  let M := ∏ p ∈ ps, p
+  refine ⟨r, Nat.chineseRemainderOfFinset_lt_prod a id hnonzero hcop, ?_⟩
+  intro k p hps f hf hdiv
+  change (p : ℤ) ∣ f.eval ((M * k + r : ℕ) : ℤ) at hdiv
+  have hMp : p ∣ M := Finset.dvd_prod_of_mem id hps
+  have hmod : Nat.ModEq M (M * k + r) r := Nat.ModEq.modulus_mul_add
+  have hrp : Nat.ModEq p r (a p) := r.property p hps
+  have hmodp := (hmod.of_dvd hMp).trans hrp
+  have hx : (p : ℤ) ∣ ((M * k + r : ℕ) : ℤ) - (residue p hps : ℤ) := by
+    simpa only [a, dif_pos hps] using hmodp.symm.dvd
+  have hd := dvd_trans hx (sub_dvd_eval_sub ((M * k + r : ℕ) : ℤ) (residue p hps : ℤ) f)
+  exact hres p hps f hf (by simpa only [sub_sub_cancel] using dvd_sub hdiv hd)
+
+end OMA.SchinzelShift

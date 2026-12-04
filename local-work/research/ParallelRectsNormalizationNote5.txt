@@ -1,0 +1,9 @@
+DONE: ParallelRectsNormalization.lean, part 5 of 5. Concatenate the code blocks in order.
+```lean
+    change (turnRectangle (c.rect 0)).toSet = _
+    rw [turn_toSet,h,rotated_vertical]
+
+#print axioms horizontal_normal_form
+
+end OMA.ReciprocalRectangles
+```

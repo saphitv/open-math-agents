@@ -1,0 +1,90 @@
+DONE: ParallelPrimeInterval100000.lean, part 1 of 4. Concatenate the code blocks in order.
+```lean
+import OMAReductions.R_oeis_a127441_R1
+import Mathlib.Tactic.NormNum.Prime
+
+/-!
+For A127441, a single prime can certify an entire interval of starting
+integers. Also, after the base case 117, it suffices to check starting
+integers that are prime.
+-/
+namespace OMA.A127441
+
+/-- The same prime witnesses every starting point between a and that prime. -/
+theorem witness_of_interval {a n p : ℕ} (hp : p.Prime) (ha : a ≤ n) (hn : n < p)
+    (hg : (p - a)^2 ≤ a) : ∃ q : ℕ, q.Prime ∧ n < q ∧ (q - n)^2 ≤ n := by
+  refine ⟨p, hp, hn, ?_⟩
+  have hsub : p - n ≤ p - a := by omega
+  exact (Nat.pow_le_pow_left hsub 2).trans (hg.trans ha)
+
+/-- The full problem is equivalent to its restriction to prime starting points.
+For composite n > 117, a witness at n-1 still works at n. -/
+theorem iff_prime_starts : OMA.R_oeis_a127441_R1.H2 ↔
+    ∀ n : ℕ, 116 < n → n.Prime →
+      ∃ p : ℕ, p.Prime ∧ n < p ∧ (p - n)^2 ≤ n := by
+  constructor
+  · exact fun h n hn _ => h n hn
+  · intro h n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro hn
+      by_cases he : n = 117
+      · subst n
+        exact ⟨127, by norm_num, by decide, by decide⟩
+      by_cases hp : n.Prime
+      · exact h n hn hp
+      · obtain ⟨p, hpr, hlt, hg⟩ := ih (n-1) (by omega) (by omega)
+        have hne : p ≠ n := fun eq => hp (eq ▸ hpr)
+        exact witness_of_interval hpr (by omega) (by omega) hg
+
+/-- Each element is a prime within square-root distance of the previous start.
+The first start need not itself be prime. -/
+private def ChainOK (start : ℕ) : List ℕ → Prop
+  | [] => True
+  | p :: ps => p.Prime ∧ start < p ∧ (p - start)^2 ≤ start ∧ ChainOK p ps
+
+/-- A checked chain covers all starts from its initial start through the
+integer immediately preceding its last prime. -/
+private theorem chain_covers (ps : List ℕ) : ∀ a n : ℕ, ChainOK a ps →
+    a ≤ n → n < ps.foldl (fun _ p => p) a →
+    ∃ p : ℕ, p.Prime ∧ n < p ∧ (p - n)^2 ≤ n := by
+  induction ps with
+  | nil =>
+    intro a n _ ha hn
+    simp only [List.foldl_nil] at hn
+    omega
+  | cons p ps ih =>
+    intro a n h ha hn
+    change p.Prime ∧ a < p ∧ (p-a)^2 ≤ a ∧ ChainOK p ps at h
+    by_cases hlt : n < p
+    · exact witness_of_interval h.1 ha hlt h.2.2.1
+    · exact ih p n h.2.2.2 (by omega) (by simpa only [List.foldl_cons] using hn)
+
+
+private def block0 : List ℕ :=
+  [127, 137, 139, 149, 157, 167, 179, 191, 199, 211,
+   223, 233, 241, 251, 263, 277, 293, 307, 317, 331,
+   349, 367, 383, 401, 421, 439, 457, 467, 487, 509,
+   523, 541, 563, 577, 601, 619, 643, 661, 683, 709,
+   733, 757, 773, 797, 823, 839]
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 3000000 in
+private theorem block0_ok : ChainOK 117 block0 := by
+  norm_num [block0, ChainOK]
+
+private def block1 : List ℕ :=
+  [863, 887, 911, 941, 971, 997, 1021, 1051, 1069, 1097,
+   1129, 1153, 1181, 1213, 1237, 1259, 1291, 1321, 1327, 1361,
+   1381, 1409, 1439, 1471, 1499, 1531, 1567, 1601, 1637, 1669,
+   1709, 1747, 1787, 1823, 1861, 1901, 1933, 1973, 2017, 2053,
+   2089, 2131, 2161, 2207, 2251, 2297]
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 3000000 in
+private theorem block1_ok : ChainOK 839 block1 := by
+  norm_num [block1, ChainOK]
+
+private def block2 : List ℕ :=
+  [2341, 2389, 2437, 2477, 2521, 2557, 2593, 2633, 2683, 2731,
+```

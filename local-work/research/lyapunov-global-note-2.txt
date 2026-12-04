@@ -1,0 +1,57 @@
+DONE: Lean-checked global scalar converse (2/2). For the complete, order-preserving autonomous scalar flow class. Concatenate the code after the headers.
+
+theorem stable_and_attracts_of_energy (H : StrictEnergy P) : Stable P ∧ Attracts P := by
+  constructor
+  · refine fun ε hε => ⟨ε,hε,?_⟩
+    intro x hx t ht
+    by_cases hz : x = 0
+    · simpa [hz,P.fixed] using hx
+    have hh := (H x hz).antitone ht
+    rw [P.start] at hh
+    exact (sq_le_sq.mp hh).trans_lt hx
+  · intro x
+    rcases lt_trichotomy x 0 with hx | rfl | hx
+    · have neg (t : ℝ) : P.run t x < 0 := P.fixed t ▸ (P.ordered t) hx
+      have mono : Monotone (fun t => P.run t x) := by
+        intro s t hst
+        have hle := sq_le_sq.mp ((H x hx.ne).antitone hst)
+        rwa [abs_of_neg (neg t),abs_of_neg (neg s),neg_le_neg_iff] at hle
+      have lim := tendsto_atTop_ciSup mono
+        (show BddAbove (Set.range (fun t => P.run t x)) from ⟨0,by rintro _ ⟨t,rfl⟩; exact (neg t).le⟩)
+      rwa [limit_zero P H lim] at lim
+    · simpa only [P.fixed] using (tendsto_const_nhds (x := (0 : ℝ)) (f := (atTop : Filter ℝ)))
+    · have pos (t : ℝ) : 0 < P.run t x := P.fixed t ▸ (P.ordered t) hx
+      have anti : Antitone (fun t => P.run t x) := by
+        intro s t hst
+        have hle := sq_le_sq.mp ((H x hx.ne').antitone hst)
+        rwa [abs_of_pos (pos t),abs_of_pos (pos s)] at hle
+      have lim := tendsto_atTop_ciInf anti
+        (show BddBelow (Set.range (fun t => P.run t x)) from ⟨0,by rintro _ ⟨t,rfl⟩; exact (pos t).le⟩)
+      rwa [limit_zero P H lim] at lim
+
+/-- For a complete scalar ODE with unique trajectories, rest points give stationary orbits. -/
+theorem scalar_quadratic_converse (f : ℝ → ℝ)
+    (ode : ∀ x t, HasDerivAt (fun s => P.run s x) (f (P.run t x)) t)
+    (rest : ∀ x, f x = 0 → ∀ t, P.run t x = x) :
+    ((Stable P ∧ Attracts P) ↔ StrictEnergy P) ∧
+    (StrictEnergy P ↔ ∀ x : ℝ, x ≠ 0 → x * f x < 0) := by
+  have d (x t : ℝ) : HasDerivAt (fun s => P.run s x ^ 2) (2 * (P.run t x * f (P.run t x))) t := by
+    have hh := (ode x t).fun_pow 2
+    simpa! only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, mul_assoc] using hh
+  refine ⟨⟨fun h => energy_of_attracts P h.2, stable_and_attracts_of_energy P⟩,⟨?_,?_⟩⟩
+  · intro H x hx
+    have le := (H x hx).antitone.deriv_nonpos (x := 0)
+    rw [(d x 0).deriv, P.start] at le
+    have fn : f x ≠ 0 := by
+      intro hz
+      have hh := H x hx (show (0:ℝ) < 1 by norm_num)
+      simp only [rest x hz,lt_self_iff_false] at hh
+    exact lt_of_le_of_ne (by linarith) (mul_ne_zero hx fn)
+  · intro h x hx
+    apply strictAnti_of_deriv_neg
+    intro t
+    rw [(d x t).deriv]
+    exact mul_neg_of_pos_of_neg (by norm_num) (h _ (nonzero P hx t))
+
+end ScalarLyapunov
+#print axioms ScalarLyapunov.scalar_quadratic_converse

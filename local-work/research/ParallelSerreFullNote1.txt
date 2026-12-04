@@ -1,0 +1,76 @@
+DONE: ParallelSerreFull.lean, part 1 of 3. Concatenate the code blocks in order.
+```lean
+import OMAReductions.ParallelSerreMergedAdditivity
+import FormalConjecturesForMathlib.RingTheory.IntersectionMultiplicity
+import Mathlib
+
+/-!
+For a fixed finite-length module, the known additivity of intersection
+multiplicity determines it on modules of finite projective dimension.
+
+Build the dependency by copying the merged repository file
+`proofs/SerreMultiplicityConjectures.intersectionMultiplicity_nonneg.R1.H2.lean`
+(Git blob `10ff530204e1751cc5268c17fac8a4ed2d6b030c`) unchanged to
+`OMAReductions/ParallelSerreMergedAdditivity.lean` in the pinned
+formal-conjectures checkout. With the merged R1 reduction installed as
+`OMAReductions/R_SerreMultiplicityConjectures_intersectionMultiplicity_nonneg_R1.lean`,
+run `lake build OMAReductions.ParallelSerreMergedAdditivity` from that checkout.
+-/
+
+namespace ParallelSerre
+
+open CategoryTheory TensorProduct
+open scoped BigOperators
+
+variable {R : Type} [CommRing R]
+variable {M : Type} [AddCommGroup M] [Module R M]
+
+/-- The part of short-exact additivity needed after fixing the first argument. -/
+def AdditiveInSecond (R : Type) [CommRing R] (M : Type)
+    [AddCommGroup M] [Module R M] : Prop :=
+  ∀ (A B C : Type) [AddCommGroup A] [Module R A] [Module.Finite R A]
+    [AddCommGroup B] [Module R B] [Module.Finite R B]
+    [AddCommGroup C] [Module R C] [Module.Finite R C]
+    (f : A →ₗ[R] B) (g : B →ₗ[R] C), Function.Injective f → Function.Exact f g →
+      Function.Surjective g → IsFiniteLength R (B ⊗[R] M) →
+      Module.intersectionMultiplicity R M B =
+        Module.intersectionMultiplicity R M A + Module.intersectionMultiplicity R M C
+
+private theorem tensor_length_free_pi (n : ℕ) :
+    Module.length R (M ⊗[R] (Fin n → R)) = (n : ℕ∞) * Module.length R M := by
+  rw [(TensorProduct.piScalarRight R R M (Fin n)).length_eq]
+  simp
+
+private theorem finiteLength_free_tensor (n : ℕ) (hf : IsFiniteLength R M) :
+    IsFiniteLength R ((Fin n → R) ⊗[R] M) := by
+  rw [← Module.length_ne_top_iff, (TensorProduct.comm R (Fin n → R) M).length_eq,
+    tensor_length_free_pi]
+  have hn : Module.length R M ≠ ⊤ := Module.length_ne_top_iff.mpr hf
+  rw [← ENat.natCast_toNat hn, ← ENat.natCast_mul]
+  exact ENat.natCast_ne_top _
+
+variable [IsLocalRing R]
+
+private theorem formula_of_projective (N : Type) [AddCommGroup N] [Module R N]
+    [Module.Finite R N] [Module.Projective R N] :
+    Module.intersectionMultiplicity R M N =
+      (Module.finrank R N : ℤ) * (Module.length R M).toNat := by
+  let : Module.Free R N := Module.free_of_flat_of_isLocalRing
+  let e := (Module.finBasis R N).equivFun
+  rw [Module.intersectionMultiplicity_of_projective,
+    (TensorProduct.congr (LinearEquiv.refl R M) e).length_eq, tensor_length_free_pi]
+  simp [ENat.toNat_mul]
+
+variable [IsNoetherianRing R] [IsDomain R]
+
+/-- The rank of a module with finite projective dimension gives its multiplicity
+against a finite-length module, given short-exact additivity. -/
+theorem formula (hadd : AdditiveInSecond R M) (hM : IsFiniteLength R M)
+    (d : ℕ) (N : Type) [AddCommGroup N] [Module R N] [Module.Finite R N]
+    (hd : HasProjectiveDimensionLE (ModuleCat.of R N) d) :
+    Module.intersectionMultiplicity R M N =
+      (Module.finrank R N : ℤ) * (Module.length R M).toNat := by
+  induction d generalizing N with
+  | zero =>
+      let : Projective (ModuleCat.of R N) := projective_iff_hasProjectiveDimensionLT_one.mpr hd
+```

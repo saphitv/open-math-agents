@@ -1,0 +1,37 @@
+DONE: ParallelSerreFull.lean, part 3 of 3. Concatenate the code blocks in order.
+```lean
+theorem regular_local_formula_right (hM : IsFiniteLength R M) :
+    Module.intersectionMultiplicity R N M =
+      (Module.finrank R N : ℤ) * (Module.length R M).toNat := by
+  rw [z72 N M, regular_local_formula R M N hM]
+
+theorem regular_local_nonneg (hM : IsFiniteLength R M) :
+    0 ≤ Module.intersectionMultiplicity R M N ∧ 0 ≤ Module.intersectionMultiplicity R N M := by
+  rw [regular_local_formula R M N hM, regular_local_formula_right R M N hM]
+  constructor <;> positivity
+
+theorem regular_local_vanish_of_rank_zero (hM : IsFiniteLength R M) (hN : Module.finrank R N = 0) :
+    Module.intersectionMultiplicity R M N = 0 ∧ Module.intersectionMultiplicity R N M = 0 := by
+  simp [regular_local_formula R M N hM, regular_local_formula_right R M N hM, hN]
+
+/-- A nonzero finite-length factor gives strict positivity exactly when the
+other factor has positive rank. -/
+theorem regular_local_pos_iff_rank_pos [Nontrivial M] (hM : IsFiniteLength R M) :
+    0 < Module.intersectionMultiplicity R M N ↔ 0 < Module.finrank R N := by
+  have hlen : 0 < (Module.length R M).toNat := by
+    have hfinite := (Module.length_ne_top_iff (R := R) (M := M)).mpr hM
+    have hpos : 0 < Module.length R M := Module.length_pos
+    obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp hfinite
+    rw [← hn] at hpos ⊢
+    simpa using hpos
+  rw [regular_local_formula R M N hM, mul_pos_iff_of_pos_right (by exact_mod_cast hlen)]
+  exact_mod_cast (Iff.rfl : 0 < Module.finrank R N ↔ 0 < Module.finrank R N)
+
+#print axioms regular_local_formula
+#print axioms regular_local_formula_right
+#print axioms regular_local_nonneg
+#print axioms regular_local_vanish_of_rank_zero
+#print axioms regular_local_pos_iff_rank_pos
+
+end ParallelSerre
+```

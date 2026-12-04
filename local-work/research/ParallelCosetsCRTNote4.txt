@@ -1,0 +1,21 @@
+DONE: ParallelCosetsCRT.lean, part 4 of 4. Concatenate the code blocks in order.
+```lean
+      ∃ p k : ℕ, p.Prime ∧ 0 < k ∧ GoodSize A (p^k) r := by
+  constructor
+  · rintro ⟨n, hn, hg⟩
+    obtain ⟨p,k,hp,hk,_, hcert⟩ := goodSize_prime_power A n r hn hg
+    exact ⟨p,k,hp,hk,hcert⟩
+  · rintro ⟨p,k,hp,hk,hcert⟩
+    have hgt : 1 < p^k := one_lt_pow₀ hp.one_lt hk.ne'
+    exact ⟨p^k,hgt,hcert⟩
+
+#print axioms quotientMulEquiv
+#print axioms quotient_card_mul
+#print axioms cover_mul
+#print axioms cover_succ_of_annihilator
+#print axioms goodSize_factor
+#print axioms goodSize_prime_power
+#print axioms exists_goodSize_iff_prime_power
+
+end BSDCoverCRT
+```

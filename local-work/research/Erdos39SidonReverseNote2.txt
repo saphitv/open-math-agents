@@ -1,0 +1,24 @@
+DONE: Checked converse, part 2. Append to part 1.
+
+/-- The original Sidon density claim implies the integer bounds with constant one. -/
+theorem normalized_integer_bound_of_erdos39 (h : type_of% @Erdos39.erdos_39) :
+    ∃ A : Set ℕ, A.Infinite ∧ IsSidon A ∧ ∀ k : ℕ, 2 < k →
+      ∃ N₀ : ℕ, ∀ N ≥ N₀, N ^ (k - 2) ≤ ((Set.Icc 1 N) ∩ A).ncard ^ (2 * k) := by
+  obtain ⟨A, hA, hSidon, hdense⟩ := h
+  refine ⟨A, hA, hSidon, fun k hk => ?_⟩
+  have hkpos : 0 < (k : ℝ) := by exact_mod_cast (show 0 < k by omega)
+  have hε : 0 < 1 / (2 * (k : ℝ)) := by positivity
+  have hinv : 1 / (2 * (k : ℝ)) < 1 / (k : ℝ) :=
+    one_div_lt_one_div_of_lt hkpos (by linarith)
+  exact integer_bound_of_stronger_bigO hk (sub_lt_sub_left hinv _) (hdense _ hε)
+
+/-- The converse to the formalized bridge from integer bounds to the original problem. -/
+theorem integer_core_of_erdos39 (h : type_of% @Erdos39.erdos_39) :
+    OMA.R_Erdos39_erdos_39_R3.H2 := by
+  obtain ⟨A, hA, hSidon, hdense⟩ := normalized_integer_bound_of_erdos39 h
+  refine ⟨A, hA, hSidon, fun k hk => ?_⟩
+  obtain ⟨N₀, hN₀⟩ := hdense k hk
+  refine ⟨1, N₀, fun N hN => ?_⟩
+  simpa using hN₀ N hN
+
+end OMA.Erdos39SidonNative

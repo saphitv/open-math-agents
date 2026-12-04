@@ -1,0 +1,20 @@
+DONE: Coverage certificate for a block of even numbers. It accepts either an explicit permitted exception or a witness from the list of sequence terms. Continue after the preceding test lemmas.
+
+/-- A list of candidate witnesses covers a run of consecutive even numbers,
+apart from entries explicitly reserved for separate checking. -/
+private def checkWindow (ps reserved : List ℕ) (start count : ℕ) : Bool :=
+  (List.range count).all fun j =>
+    let e := start + 2*j
+    reserved.contains e || ps.any (fun p =>
+      (decide (p ≤ 2*e ∧ Nat.dist e p ≤ e)) && (decide (Nat.dist e p = 1) || certifiedPrime 127 (Nat.dist e p)))
+
+private theorem checkWindow_sound {ps reserved : List ℕ} {start count j : ℕ}
+    (terms : ∀ p ∈ ps, IsTerm p) (ok : checkWindow ps reserved start count = true)
+    (hj : j < count) : start + 2*j ∈ reserved ∨ Covered (start + 2*j) := by
+  have h := List.all_eq_true.mp ok j (List.mem_range.mpr hj)
+  rcases Bool.or_eq_true_iff.mp h with hx | hx
+  · exact Or.inl (by simpa using hx)
+  · obtain ⟨p, hp, hd⟩ := List.any_eq_true.mp hx
+    simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hd
+    obtain ⟨⟨hsize, hdist⟩, hor⟩ := hd
+    exact Or.inr ⟨p, Finset.mem_range.mpr (by omega), terms p hp, hdist, hor.imp_right certifiedPrime_sound⟩

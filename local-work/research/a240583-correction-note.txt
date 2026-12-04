@@ -1,0 +1,18 @@
+DONE: The published exception list contains two incorrect entries, independently of how “adjacent” is interpreted. The listed term 223 has prime distances 89 and 11 from 134 and 212 respectively. These distances satisfy the bound. Lean separately verifies that 104 and 128 really are exceptions. This corrects the finite data; the density and next-exception questions remain open. Code in the statement namespace:
+
+private instance (p : ℕ) : Decidable (IsTerm p) := by unfold IsTerm; infer_instance
+private instance (e : ℕ) : Decidable (Covered e) := by unfold Covered; infer_instance
+private instance (e : ℕ) : Decidable (Exceptional e) := by unfold Exceptional; infer_instance
+
+set_option maxRecDepth 5000 in
+theorem term223 : IsTerm 223 := by decide +kernel
+
+theorem witnesses223 : Covered 134 ∧ Covered 212 := by
+  exact ⟨⟨223, by decide, term223, by decide⟩, ⟨223, by decide, term223, by decide⟩⟩
+
+set_option maxRecDepth 5000 in
+theorem exceptions104and128 : Exceptional 104 ∧ Exceptional 128 := by decide +kernel
+
+theorem early_correction : ¬ Exceptional 134 ∧ ¬ Exceptional 212 :=
+  ⟨fun h => h.2.2 witnesses223.1, fun h => h.2.2 witnesses223.2⟩
+

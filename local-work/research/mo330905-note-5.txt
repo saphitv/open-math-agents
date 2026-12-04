@@ -1,0 +1,60 @@
+DONE: Kernel-checked full proof, piece 5/5. Closed formula and the official solution theorem. Concatenate the pieces in order.
+
+private theorem inner_constant {b : ℂ} (hb : b ≠ 0) (x : ℂ) :
+    -innerPart b x 0 = innerValue x b := by
+  have hh : innerPoly b x 0 = b * middleFactor b x := by simp [innerPoly, innerCoeff0]
+  have ho : innerDenom b x 0 = b := by simp [innerDenom]
+  unfold innerPart
+  rw [hh,ho, mul_comm b (middleFactor b x), mul_div_mul_right _ _ hb]
+  unfold innerScale innerScaleDenom innerValue outerScale outerNumerator outerReverseDenom outerDenom
+  simp only [div_eq_mul_inv, mul_inv_rev, one_mul]
+  ring
+
+private def numerator {A : Type*} [CommRing A] (z : A) :=
+  z^10 - z^8 - z^7 + 2*z^6 + 2*z^5 + 2*z^4 - z^3 - z^2 + 1
+
+private def denominator {A : Type*} [CommRing A] (z : A) :=
+  (z-1)^6 * (z+1)^6 * (z^2+1)^2 * (z^2+z+1)^3
+
+private theorem outer_constant (x : ℂ) : -outerPart x 0 = numerator x / denominator x := by
+  have hh : outerPoly x 0 = -numerator x := by simp [outerPoly,outerCoeff0,numerator]; ring
+  have ho : outerDenom x 0 = 1 := by simp [outerDenom]
+  unfold outerPart
+  rw [hh,ho,mul_one]
+  unfold outerScale
+  rw [div_mul_div_comm, one_mul, neg_div, neg_neg]
+  congr 1
+  unfold outerScaleDenom denominator
+  ring
+
+theorem explicit_integral {x : ℂ} (hx : ‖x‖ < 1/10) :
+    doubleIntegral x = twoPiI^2 * numerator x / denominator x := by
+  unfold doubleIntegral
+  calc
+    _ = ∮ b in C(0,radius), twoPiI * innerValue x b := by
+      apply circleIntegral.integral_congr (by norm_num [radius])
+      intro b hb
+      have hn : ‖b‖ = radius := by simpa using hb
+      change (∮ a in C(0,radius), integrand a b x) = twoPiI * innerValue x b
+      rw [inner_integral hn hx, ← inner_constant (circle_bounds hn).1 x]
+      ring
+    _ = _ := by
+      rw [circleIntegral.integral_const_mul, outer_integral hx]
+      rw [neg_mul, ← mul_neg, outer_constant]
+      ring
+
+theorem rational_representation :
+    ∃ P Q : Polynomial ℂ, ∀ x : ℂ, ‖x‖ < 1 / 10 →
+      Q.eval x ≠ 0 ∧ doubleIntegral x = P.eval x / Q.eval x := by
+  refine ⟨Polynomial.C (twoPiI^2) * numerator Polynomial.X, denominator Polynomial.X, ?_⟩
+  intro x hx
+  obtain ⟨h1,h2,h3,h4⟩ := x_factors hx
+  constructor
+  · simp [denominator, h1, h2, h3, h4]
+  · simpa [numerator, denominator] using explicit_integral hx
+
+end
+end OMA.S_mo_330905
+
+theorem OMA.solution : type_of% @OMA.S_mo_330905.main := by
+  exact OMA.S_mo_330905.rational_representation

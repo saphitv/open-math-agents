@@ -1,0 +1,39 @@
+DONE: Scalar stability and local attraction extension, 1/4. Append after notes #700480 and #700481, removing the note headers.
+
+namespace ScalarLyapunov
+
+open Filter Set
+open scoped Topology
+
+variable (P : ScalarFlow)
+
+/-- Velocity cannot change sign on a nonstationary autonomous scalar orbit. -/
+theorem scalar_direction (f : ℝ → ℝ) (hf : Continuous f)
+    (ode : ∀ x t, HasDerivAt (fun s => P.run s x) (f (P.run t x)) t)
+    (rest : ∀ x, f x = 0 → ∀ t, P.run t x = x) (x : ℝ) :
+    (0 < f x → StrictMono (fun t => P.run t x)) ∧
+    (f x < 0 → StrictAnti (fun t => P.run t x)) := by
+  let v := fun t => f (P.run t x)
+  have vc : Continuous v := hf.comp (continuous_iff_continuousAt.mpr fun t => (ode x t).continuousAt)
+  have start : v 0 = f x := by simp [v, P.start]
+  have vanishes {s : ℝ} (h : v s = 0) : f x = 0 := by
+    have eq := rest (P.run s x) h (-s)
+    rw [← P.add, neg_add_cancel, P.start] at eq
+    exact (congrArg f eq).trans h
+  constructor
+  · intro hx
+    apply strictMono_of_deriv_pos
+    intro t
+    rw [(ode x t).deriv]
+    by_contra! h
+    obtain ⟨s, hs⟩ := intermediate_value_univ t 0 vc (show 0 ∈ Icc (v t) (v 0) from ⟨h, start.symm ▸ hx.le⟩)
+    exact hx.ne' (vanishes hs)
+  · intro hx
+    apply strictAnti_of_deriv_neg
+    intro t
+    rw [(ode x t).deriv]
+    by_contra! h
+    obtain ⟨s, hs⟩ := intermediate_value_univ 0 t vc (show 0 ∈ Icc (v 0) (v t) from ⟨start.symm ▸ hx.le, h⟩)
+    exact hx.ne (vanishes hs)
+
+open scoped NNReal

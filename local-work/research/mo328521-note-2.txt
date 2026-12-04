@@ -1,0 +1,64 @@
+DONE: Complete Lean proof of MO 328521, part 2/5. Concatenate the code after the headers in order.
+
+/-- Uniform boundedness controls all difference quotients at once. A finite net then detects every nonzero function. -/
+private theorem samples {V : Submodule ℂ DiskFn} (hc : IsClosed (V : Set DiskFn))
+    (hv : Invariant V) : ∃ s : Finset Disk, ∀ f : V, (∀ z ∈ s, (f : DiskFn) z = 0) → f = 0 := by
+  let : CompleteSpace V := hc.completeSpace_coe
+  let ev (z : Disk) : V →L[ℂ] ℂ := (ContinuousMap.evalCLM ℂ z).comp V.subtypeL
+  let delta (p : Disk × Disk) : V →L[ℂ] ℂ := ((p.1 : ℂ)-p.2)⁻¹ • (ev p.1 - ev p.2)
+  have pointbound (f : V) : ∃ C : ℝ, ∀ p, ‖delta p f‖ ≤ C := by
+    obtain ⟨g,_,hg⟩ := hv f f.property
+    refine ⟨‖g‖, ?_⟩
+    rintro ⟨x,y⟩
+    change ‖((x:ℂ)-y)⁻¹ * ((f : DiskFn) x - (f : DiskFn) y)‖ ≤ ‖g‖
+    rw [norm_mul, norm_inv]
+    by_cases he : (x:ℂ) = y
+    · simp [he]
+    have hp : 0 < ‖(x:ℂ)-y‖ := norm_pos_iff.mpr (sub_ne_zero.mpr he)
+    rw [inv_mul_eq_div, div_le_iff₀ hp]
+    exact individual hg x y
+  obtain ⟨C,hC⟩ := banach_steinhaus pointbound
+  let ε : ℝ := 1 / (2*(|C|+1))
+  have hε : 0 < ε := by dsimp [ε]; positivity
+  obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover (fun z : Disk => ball z ε)
+    (fun _ => isOpen_ball) (fun z _ => mem_iUnion.mpr ⟨z,mem_ball_self hε⟩)
+  refine ⟨s, ?_⟩
+  intro f hf
+  have hsbound (x : Disk) : ‖(f : DiskFn) x‖ ≤ ‖f‖ / 2 := by
+    obtain ⟨y,hy,hyx⟩ := mem_iUnion₂.mp (hs (mem_univ x))
+    by_cases he : x = y
+    · rw [he,hf y hy,norm_zero]; positivity
+    have hxy : (x:ℂ)-y ≠ 0 := sub_ne_zero.mpr (fun h => he (Subtype.ext h))
+    have hh := (delta (x,y)).le_opNorm f
+    have hle := hh.trans (mul_le_mul_of_nonneg_right (hC (x,y)) (norm_nonneg f))
+    change ‖((x:ℂ)-y)⁻¹ * ((f:DiskFn) x - (f:DiskFn) y)‖ ≤ C*‖f‖ at hle
+    rw [hf y hy,sub_zero,norm_mul,norm_inv,inv_mul_eq_div,div_le_iff₀ (norm_pos_iff.mpr hxy)] at hle
+    have hdist : ‖(x:ℂ)-y‖ < ε := by simpa only [mem_ball,Subtype.dist_eq,dist_eq_norm] using hyx
+    have hsmall : (|C|+1)*‖(x:ℂ)-y‖ ≤ 1/2 := by
+      dsimp [ε] at hdist
+      rw [lt_div_iff₀ (by positivity)] at hdist
+      linarith
+    calc
+      _ ≤ _ := hle
+      _ ≤ (|C|+1)*‖f‖*‖(x:ℂ)-y‖ := by gcongr; linarith [le_abs_self C]
+      _ = ‖f‖*((|C|+1)*‖(x:ℂ)-y‖) := by ring
+      _ ≤ _ := by nlinarith [mul_le_mul_of_nonneg_left hsmall (norm_nonneg f)]
+  have hnorm := (ContinuousMap.norm_le (f := (f:DiskFn)) (by positivity : 0 ≤ ‖f‖/2)).mpr hsbound
+  change ‖f‖ ≤ ‖f‖/2 at hnorm
+  exact norm_eq_zero.mp (by linarith [norm_nonneg f])
+
+
+private theorem dim_of_samples {V : Submodule ℂ DiskFn} {s : Finset Disk}
+    (hs : ∀ f : V, (∀ z ∈ s, (f : DiskFn) z = 0) → f = 0) : FiniteDimensional ℂ V := by
+  let L : V →ₗ[ℂ] (s → ℂ) := LinearMap.pi (fun z => ((ContinuousMap.evalCLM ℂ (z:Disk)).comp V.subtypeL).toLinearMap)
+  apply FiniteDimensional.of_injective L
+  apply LinearMap.ker_eq_bot.mp
+  apply LinearMap.ker_eq_bot'.mpr
+  exact fun f h => hs f fun z hz => congrFun h ⟨z,hz⟩
+
+private theorem val_add (f g : DiskFn) : value (f+g) = value f + value g := by
+  funext z
+  by_cases hz : z ∈ closedBall (0:ℂ) 1 <;> simp [value,hz]
+private theorem val_smul (c : ℂ) (f : DiskFn) : value (c • f) = c • value f := by
+  funext z
+  by_cases hz : z ∈ closedBall (0:ℂ) 1 <;> simp [value,hz]

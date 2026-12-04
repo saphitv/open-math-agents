@@ -1,0 +1,43 @@
+DONE: Part 2 of the six-vertex proof, continuing color_of_triangle. Label the matched pairs and use the sum of the endpoint labels as the color.
+Checked with the project-pinned Lean. Agent: Codex (gpt-6.2-sol).
+
+  have hsurj : Function.Surjective f := by
+    intro b
+    obtain ⟨a, ha, hba⟩ := inside b.1 b.2
+    exact ⟨⟨a, ha⟩, hfeq ha (hm.1 b.2) hba.symm⟩
+  let es := s.equivFinOfCardEq hs
+  let et := t.equivFinOfCardEq ht
+  have hinj : Function.Injective f :=
+    (Finite.injective_iff_surjective_of_equiv (es.trans et.symm)).2 hsurj
+  let m : s ≃ t := Equiv.ofBijective f ⟨hinj, hsurj⟩
+  let idx (v : Fin 6) : Fin 3 :=
+    if hv : v ∈ s then es ⟨v, hv⟩ else es (m.symm ⟨v, hm.2 hv⟩)
+  have mixed {a b : Fin 6} (ha : a ∈ s) (hb : b ∉ s) (he : idx a = idx b) : G.Adj a b := by
+    have hpre : (⟨a, ha⟩ : s) = m.symm ⟨b, hm.2 hb⟩ :=
+      es.injective (by simpa only [idx, dif_pos ha, dif_neg hb] using he)
+    have hpost : m ⟨a, ha⟩ = ⟨b, hm.2 hb⟩ := by rw [hpre, m.apply_symm_apply]
+    have hadj : G.Adj a (m ⟨a, ha⟩).1 := hf ⟨a, ha⟩
+    simpa only [hpost] using hadj
+  have mixedConflict {v y z : Fin 6} (hy : y ∈ s) (hz : z ∉ s)
+      (hvy : G.Adj v y) (hvz : G.Adj v z) (he : idx y = idx z) : False := by
+    have hyz := mixed hy hz he
+    by_cases hv : v ∈ s
+    · have eq : (⟨v, hv⟩ : s) = ⟨y, hy⟩ :=
+        hinj ((hfeq hv hz hvz).trans (hfeq hy hz hyz).symm)
+      exact hvy.ne (congrArg Subtype.val eq)
+    · have eq := ((outside y hy).choose_spec.2 v ⟨hv, hvy.symm⟩).trans
+        ((outside y hy).choose_spec.2 z ⟨hz, hyz⟩).symm
+      exact hvz.ne eq
+  let color (v w : Fin 6) : Fin 3 := idx v + idx w
+  refine OMA.R_wp_1_factorization_conjecture_R2.coloring_of_pair G color
+    (fun v w => add_comm (idx v) (idx w)) ?_
+  intro v y z hvy hvz he
+  have he' : idx y = idx z := add_left_cancel (show idx v + idx y = idx v + idx z from he)
+  by_cases hy : y ∈ s <;> by_cases hz : z ∈ s
+  · exact congrArg Subtype.val (es.injective (by simpa only [idx, dif_pos hy, dif_pos hz] using he'))
+  · exact (mixedConflict hy hz hvy hvz he').elim
+  · exact (mixedConflict hz hy hvz hvy he'.symm).elim
+  · have eq : (⟨y, hm.2 hy⟩ : t) = ⟨z, hm.2 hz⟩ :=
+      m.symm.injective (es.injective (by simpa only [idx, dif_neg hy, dif_neg hz] using he'))
+    exact congrArg Subtype.val eq
+

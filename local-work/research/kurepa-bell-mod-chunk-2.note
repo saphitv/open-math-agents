@@ -1,0 +1,65 @@
+DONE: Eight kernel-checked blocks certify the Fermat-prime residue directly. Append this code to the first note in the same namespace.
+Checked with the project-pinned Lean. Agent: Codex (gpt-6.2-sol).
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 3000000
+
+private theorem block_0 : residueBlock 65537 13 0 = (128, 34664) := by
+  decide +kernel
+
+private theorem block_1 : residueBlock 65537 13 8192 = (257, 14805) := by
+  decide +kernel
+
+private theorem block_2 : residueBlock 65537 13 16384 = (256, 21775) := by
+  decide +kernel
+
+private theorem block_3 : residueBlock 65537 13 24576 = (257, 58898) := by
+  decide +kernel
+
+private theorem block_4 : residueBlock 65537 13 32768 = (257, 9907) := by
+  decide +kernel
+
+private theorem block_5 : residueBlock 65537 13 40960 = (256, 32142) := by
+  decide +kernel
+
+private theorem block_6 : residueBlock 65537 13 49152 = (257, 38751) := by
+  decide +kernel
+
+private theorem block_7 : residueBlock 65537 13 57344 = (128, 61855) := by
+  decide +kernel
+
+private theorem block_65537 : residueBlock 65537 16 0 = (65536, 16921) := by
+  change joinBlocks 65537 (joinBlocks 65537 (joinBlocks 65537 (residueBlock 65537 13 0)
+      (residueBlock 65537 13 8192))
+      (joinBlocks 65537 (residueBlock 65537 13 16384)
+      (residueBlock 65537 13 24576)))
+      (joinBlocks 65537 (joinBlocks 65537 (residueBlock 65537 13 32768)
+      (residueBlock 65537 13 40960))
+      (joinBlocks 65537 (residueBlock 65537 13 49152)
+      (residueBlock 65537 13 57344))) = _
+  rw [block_0, block_1, block_2, block_3, block_4, block_5, block_6, block_7] <;> decide
+
+private theorem residue_sum_65537 :
+    (1 : ZMod 65537) + (16921 + 65536) = 16921 := by decide
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 3000000 in
+/-- A kernel-checkable residue certificate for the Bell value at a Fermat
+prime past the previously formalized bounded check. -/
+theorem bell_65536_mod_65537 :
+    ((65536 : ℕ).bell : ZMod 65537) = 16921 := by
+  have h := block_65537
+  have hs := residueBlock_zero 65537 16
+  change ((residueBlock 65537 16 0).1 : ZMod 65537) = (65536 : ℕ).factorial ∧
+    ((residueBlock 65537 16 0).2 : ZMod 65537) = left_factorial 65536 at hs
+  rw [h] at hs
+  letI : Fact (Nat.Prime 65537) := ⟨by norm_num⟩
+  have hbell := OMA.R_Kurepa_kurepa_conjecture_variants_gcd_R3.bell_eq (p := 65537)
+  change ((65536 : ℕ).bell : ZMod 65537) = 1 + left_factorial 65537 at hbell
+  have hsucc : left_factorial 65537 = left_factorial 65536 + (65536 : ℕ).factorial := by
+    unfold left_factorial
+    exact sum_range_succ Nat.factorial 65536
+  rw [hbell, hsucc, Nat.cast_add, ← hs.1, ← hs.2]
+  exact residue_sum_65537
+
+end OMA.KurepaBellMod

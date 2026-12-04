@@ -1,0 +1,48 @@
+DONE: General certificate for prime, squarefree and nonsquare tests. Use inside OMA.S_oeis_a240583 with the statement definitions and the earlier note on 104 and 128.
+
+private def certifiedPrime (R n : ℕ) : Bool :=
+  if n ≤ R then decide n.Prime
+  else decide (n ≤ R*R ∧ n.gcd R.factorial = 1)
+
+private theorem certifiedPrime_sound {R n : ℕ} (h : certifiedPrime R n = true) : n.Prime := by
+  unfold certifiedPrime at h
+  split at h
+  · exact of_decide_eq_true h
+  · rename_i hn
+    obtain ⟨hs, hg⟩ := of_decide_eq_true h
+    by_contra hc
+    have hsq := Nat.minFac_sq_le_self (show 0 < n by omega) hc
+    have hb : n.minFac ≤ R := by nlinarith
+    have hd := Nat.dvd_gcd (Nat.minFac_dvd n) (Nat.dvd_factorial (Nat.minFac_pos _) hb)
+    rw [hg, Nat.dvd_one] at hd
+    have h2 : 2 ≤ n := by by_contra! hn2; interval_cases n <;> simp_all
+    exact (Nat.minFac_prime (by omega : n ≠ 1)).ne_one hd
+
+private def checkSquarefree (q : ℕ) : Bool :=
+  decide (0 < q) && (List.range (q.sqrt+1)).all (fun j => decide (j < 2 ∨ q % (j*j) ≠ 0))
+
+private theorem checkSquarefree_sound {q : ℕ} (h : checkSquarefree q = true) : Squarefree q := by
+  obtain ⟨h0,hf⟩ := Bool.and_eq_true_iff.mp h
+  have hq := of_decide_eq_true h0
+  apply Nat.squarefree_iff_prime_squarefree.mpr
+  intro j hj hd
+  have hjq := Nat.le_sqrt.mpr (Nat.le_of_dvd hq hd)
+  have ht := (of_decide_eq_true (List.all_eq_true.mp hf j (List.mem_range.mpr (by omega)))).resolve_left
+    (Nat.not_lt.mpr hj.two_le)
+  exact ht (Nat.mod_eq_zero_of_dvd hd)
+
+private theorem notSquare_of_check (n : ℕ) (h : n.sqrt*n.sqrt ≠ n) : ¬ IsSquare n := by
+  rintro ⟨x, rfl⟩
+  exact h (by simp)
+
+private def checkTerm (p : ℕ) : Bool :=
+  let q := p/2
+  let u := 4*p-q
+  let v := q+1
+  certifiedPrime 1250 p && decide (p = 2*q+1 ∧ q%4 = 3) && checkSquarefree q &&
+    decide (u.sqrt*u.sqrt ≠ u ∧ v.sqrt*v.sqrt ≠ v)
+
+private theorem checkTerm_sound {p : ℕ} (h : checkTerm p = true) : IsTerm p := by
+  simp only [checkTerm, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact ⟨certifiedPrime_sound h.1.1.1, h.1.1.2.1, h.1.1.2.2, checkSquarefree_sound h.1.2,
+    notSquare_of_check _ h.2.1, notSquare_of_check _ h.2.2⟩

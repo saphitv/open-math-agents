@@ -1,0 +1,84 @@
+DONE: ParallelCosetsCRT.lean, part 1 of 4. Concatenate the code blocks in order.
+```lean
+import Mathlib
+
+/-!
+# Multiplication-coset covers and coprime factors
+
+For any abelian group, the quotient by multiplication by two coprime
+integers splits as the product of the two separate quotients. Finite
+coset-cover bounds can therefore be multiplied and tested on factors.
+-/
+
+namespace BSDCoverCRT
+
+open Submodule
+
+variable (A : Type*) [AddCommGroup A]
+
+/-- The subgroup of multiples, regarded as an integer submodule. -/
+def multiples (n : ℕ) : Submodule ℤ A :=
+  LinearMap.range ((n : ℤ) • (LinearMap.id : A →ₗ[ℤ] A))
+
+private theorem mem_multiples {x : A} {n : ℕ} :
+    x ∈ multiples A n ↔ ∃ y : A, n • y = x := by
+  simp [multiples, LinearMap.mem_range]
+
+private theorem cast_mul_mem {x : A} {m n : ℕ}
+    (h : x ∈ multiples A (m*n)) :
+    x ∈ multiples A m ∧ x ∈ multiples A n := by
+  obtain ⟨y, hy⟩ := (mem_multiples A).mp h
+  refine ⟨(mem_multiples A).mpr ⟨n • y, ?_⟩, (mem_multiples A).mpr ⟨m • y, ?_⟩⟩
+  · rw [← mul_nsmul']
+    exact hy
+  · rw [← mul_nsmul', Nat.mul_comm n m]
+    exact hy
+
+private theorem bezout {m n : ℕ} (h : m.Coprime n) :
+    ∃ a b : ℤ, a * (m : ℤ) + b * (n : ℤ) = 1 := by
+  refine ⟨Nat.gcdA m n, Nat.gcdB m n, ?_⟩
+  simpa [h.gcd_eq_one, mul_comm] using (Nat.gcd_eq_gcd_ab m n).symm
+
+private theorem both_multiples {x : A} {m n : ℕ} (h : m.Coprime n)
+    (hm : x ∈ multiples A m) (hn : x ∈ multiples A n) :
+    x ∈ multiples A (m*n) := by
+  obtain ⟨u, hu⟩ := (mem_multiples A).mp hm
+  obtain ⟨v, hv⟩ := (mem_multiples A).mp hn
+  obtain ⟨a, b, hab⟩ := bezout h
+  refine (mem_multiples A).mpr ⟨a • v + b • u, ?_⟩
+  calc
+    (m*n) • (a • v + b • u)
+        = (a * (m : ℤ)) • (n • v) + (b * (n : ℤ)) • (m • u) := by
+            simp only [← natCast_zsmul, Nat.cast_mul]
+            module
+    _ = x := by rw [hu, hv, ← add_zsmul, hab, one_zsmul]
+
+/-- The multiplication quotients satisfy the Chinese remainder theorem. -/
+noncomputable def quotientMulEquiv {m n : ℕ} (h : m.Coprime n) :
+    (A ⧸ multiples A (m*n)) ≃ₗ[ℤ] (A ⧸ multiples A m) × (A ⧸ multiples A n) := by
+  let f : (A ⧸ multiples A (m*n)) →ₗ[ℤ] (A ⧸ multiples A m) × (A ⧸ multiples A n) :=
+    (multiples A (m*n)).liftQ ((multiples A m).mkQ.prod (multiples A n).mkQ) (by
+      intro x hx
+      obtain ⟨hm, hn⟩ := cast_mul_mem A hx
+      apply LinearMap.mem_ker.mpr
+      exact Prod.ext ((Submodule.Quotient.mk_eq_zero _).mpr hm)
+        ((Submodule.Quotient.mk_eq_zero _).mpr hn))
+  have hf (x : A) :
+      f (Submodule.Quotient.mk x) =
+        (Submodule.Quotient.mk x, Submodule.Quotient.mk x) := rfl
+  refine LinearEquiv.ofBijective f ⟨?_, ?_⟩
+  · intro q r hqr
+    obtain ⟨x, rfl⟩ := (multiples A (m*n)).mkQ_surjective q
+    obtain ⟨y, rfl⟩ := (multiples A (m*n)).mkQ_surjective r
+    simp only [mkQ_apply, hf, Prod.mk.injEq] at hqr
+    exact (Submodule.Quotient.eq _).mpr (both_multiples A h
+      ((Submodule.Quotient.eq _).mp hqr.1) ((Submodule.Quotient.eq _).mp hqr.2))
+  · rintro ⟨q, r⟩
+    obtain ⟨x, rfl⟩ := (multiples A m).mkQ_surjective q
+    obtain ⟨y, rfl⟩ := (multiples A n).mkQ_surjective r
+    obtain ⟨a, b, hab⟩ := bezout h
+    let z : A := (b * (n : ℤ)) • x + (a * (m : ℤ)) • y
+    refine ⟨Submodule.Quotient.mk z, ?_⟩
+    rw [hf]
+    refine Prod.ext ((Submodule.Quotient.eq _).mpr ((mem_multiples A).mpr ⟨a • (y-x), ?_⟩))
+```

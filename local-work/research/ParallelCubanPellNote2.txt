@@ -1,0 +1,70 @@
+DONE: ParallelCubanPell.lean, part 2 of 2. Concatenate the code blocks in order.
+```lean
+  have hg : 12 * (a : ℤ) + 7 * (b : ℤ) + 6 = (s : ℤ) := by
+    rw [ha, hb]
+    dsimp [A, B]
+    ring
+  refine ⟨a, b, ?_, ?_, Prod.ext ?_ ?_⟩
+  · exact_mod_cast hlt
+  · unfold value
+    exact_mod_cast hsq
+  · change 7 * a + 4 * b + 3 = k
+    exact_mod_cast hf
+  · change 12 * a + 7 * b + 6 = s
+    exact_mod_cast hg
+
+/-- Every square value occurs in the recurrence, including the index zero. -/
+theorem square_iff (k s : ℕ) :
+    s ^ 2 = value k ↔ ∃ n : ℕ, squarePair n = (k, s) := by
+  constructor
+  · induction k using Nat.strong_induction_on generalizing s with
+    | h k ih =>
+      intro hs
+      by_cases hk0 : k = 0
+      · subst k
+        have hpow : s ^ 2 = 1 := by simpa [value] using hs
+        have hlt : s < 2 := by
+          by_contra! h
+          have hm := Nat.mul_le_mul h h
+          nlinarith only [hm, hpow]
+        have hne : s ≠ 0 := by
+          intro h
+          simp [h] at hpow
+        have he : s = 1 := by omega
+        exact ⟨0, by simp [squarePair, he]⟩
+      by_cases hk1 : k = 1
+      · subst k
+        have hpow : s ^ 2 = 7 := by simpa [value] using hs
+        have hlt : s < 3 := by
+          by_contra! h
+          have hm := Nat.mul_le_mul h h
+          nlinarith only [hm, hpow]
+        interval_cases s <;> norm_num at hpow
+      obtain ⟨a, b, hab, hsab, hf⟩ := descend (by omega) hs
+      obtain ⟨n, hn⟩ := ih a hab b hsab
+      exact ⟨n + 1, by simpa [squarePair, hn] using hf⟩
+  · rintro ⟨n, hn⟩
+    simpa [hn] using squarePair_correct n
+
+/-- The index grows by more than a factor thirteen at each step. -/
+theorem squarePair_gap (n : ℕ) : 13 * (squarePair n).1 < (squarePair (n + 1)).1 := by
+  cases h : squarePair n with
+  | mk k s =>
+    have hs : s ^ 2 = value k := by simpa [h] using squarePair_correct n
+    have hgt : 3 * k < 2 * s := by
+      by_contra! hle
+      have hm := Nat.mul_le_mul hle hle
+      unfold value at hs
+      nlinarith only [hm, hs]
+    simp [squarePair, h]
+    omega
+
+theorem first_indices :
+    (squarePair 1).1 = 7 ∧ (squarePair 2).1 = 104 ∧ (squarePair 3).1 = 1455 := by
+  decide
+
+#print axioms square_iff
+#print axioms squarePair_gap
+#print axioms first_indices
+end CubanSquares
+```

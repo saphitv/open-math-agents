@@ -1,0 +1,42 @@
+DONE: ParallelSieveWheel.lean, part 2 of 2. Concatenate the code blocks in order.
+```lean
+    (hP : ∀ p ∈ P, p.Prime ∧ 3 < p) (hU : U.image f ⊆ P)
+    (hy : ∀ m ∈ U, m ≤ y)
+    (h₂ : ∀ m ∈ U, ¬ m ≡ a₂ [MOD 2])
+    (h₃ : ∀ m ∈ U, ¬ m ≡ a₃ [MOD 3])
+    (hf : ∀ m ∈ U, ∀ n ∈ U, f m = f n → m ≡ n [MOD f m]) :
+    U.card + (P \ U.image f).card ≤
+      (∑ p ∈ U.image f, 2 * (y / (6*p) + 1)) + (P \ U.image f).card := by
+  apply Nat.add_le_add_right
+  rw [card_eq_sum_card_fiberwise (f := f) (t := U.image f) (fun m hm => mem_image_of_mem f hm)]
+  apply sum_le_sum
+  intro p hp
+  have hp' := hP p (hU hp)
+  refine prime_fiber_card (U.filter fun m => f m = p) hp'.1 hp'.2
+    (fun m hm => hy m (mem_filter.mp hm).1) ?_
+    (fun m hm => h₂ m (mem_filter.mp hm).1)
+    (fun m hm => h₃ m (mem_filter.mp hm).1)
+  intro m hm n hn
+  obtain ⟨hm, hmp⟩ := mem_filter.mp hm
+  obtain ⟨hn, hnp⟩ := mem_filter.mp hn
+  simpa only [hmp] using hf m hm n hn (hmp.trans hnp.symm)
+
+/-- Distinct large-prime residue fibers cannot share two points in an
+interval shorter than the product of their moduli. -/
+theorem overlap_card_le_one (S : Finset ℕ) {p q y a b : ℕ}
+    (hc : p.Coprime q) (h : y < p*q)
+    (hy : ∀ m ∈ S, m ≤ y)
+    (hp : ∀ m ∈ S, m ≡ a [MOD p]) (hq : ∀ m ∈ S, m ≡ b [MOD q]) :
+    S.card ≤ 1 := by
+  have hw := card_le_wheel_blocks S {b % q} hc hy
+    (fun m hm n hn => (hp m hm).trans (hp n hn).symm)
+    (fun m hm => mem_singleton.mpr (hq m hm))
+  simpa only [card_singleton, Nat.mul_one, Nat.div_eq_of_lt h, Nat.zero_add] using hw
+
+#print axioms card_le_wheel_blocks
+#print axioms prime_fiber_card
+#print axioms prime_fiber_budget
+#print axioms overlap_card_le_one
+
+end OMA.PrimeGapWheel
+```

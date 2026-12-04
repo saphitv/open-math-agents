@@ -1,0 +1,70 @@
+DONE: Kernel-checked full proof, piece 1/5. Contour inversion and the holomorphic splitting lemma. Concatenate the pieces in order.
+
+import OMAStatements.S_mo_330905
+
+/-!
+# Rational evaluation of Meir's double contour integral
+
+Source: https://mathoverflow.net/questions/330905
+Credit: @saphitv
+
+At each integration, write the integrand on the circle as
+`G(z) - G(1/z)/z` with `G` holomorphic on a disk containing both the
+circle and its reciprocal. The first term integrates to zero. Inversion
+and Cauchy's formula evaluate the second at zero. The polynomial
+identities below certify the two decompositions, including at x = 0.
+-/
+
+namespace OMA.S_mo_330905
+
+open Complex Real Metric Set
+private noncomputable abbrev radius : ℝ := 99 / 100
+private noncomputable abbrev twoPiI : ℂ := 2 * (Real.pi : ℂ) * Complex.I
+
+private theorem weighted (R : ℝ) (hR : R ≠ 0) (G : ℂ → ℂ) :
+    (∮ z in C(0,R), z⁻¹ * G z) =
+      ∫ θ : ℝ in 0..2*Real.pi, I * G (circleMap 0 R θ) := by
+  unfold circleIntegral
+  apply intervalIntegral.integral_congr
+  intro θ _
+  have h : circleMap 0 R θ ≠ 0 := circleMap_ne_center hR
+  dsimp only
+  rw [deriv_circleMap, smul_eq_mul]
+  field_simp
+
+private theorem invert_weight (G : ℂ → ℂ) :
+    (∮ z in C(0,radius), z⁻¹ * G z⁻¹) = ∮ z in C(0,radius⁻¹), z⁻¹ * G z := by
+  rw [weighted radius (by norm_num [radius]) (fun z => G z⁻¹), weighted radius⁻¹ (by norm_num [radius]) G]
+  simp only [circleMap_zero_inv]
+  let f := fun θ => I * G (circleMap 0 radius⁻¹ θ)
+  change (∫ θ : ℝ in 0..2*Real.pi, f (-θ)) = ∫ θ : ℝ in 0..2*Real.pi, f θ
+  rw [intervalIntegral.integral_comp_neg f]
+  have hp : Function.Periodic f (2*Real.pi) :=
+    fun θ => congrArg (fun w => I * G w) (periodic_circleMap 0 radius⁻¹ θ)
+  simpa using hp.intervalIntegral_add_eq (-(2*Real.pi)) 0
+
+/-- A disk-holomorphic function and its inverted copy give an explicit contour integral. -/
+private theorem split_integral {F G : ℂ → ℂ}
+    (hG : ∀ z : ℂ, ‖z‖ ≤ 2 → DifferentiableAt ℂ G z)
+    (hF : ∀ z : ℂ, ‖z‖ = radius → F z = G z - z⁻¹ * G z⁻¹) :
+    (∮ z in C(0,radius), F z) = -twoPiI * G 0 := by
+  have hs (t : ℝ) (ht : t ≤ 2) : DifferentiableOn ℂ G (closedBall 0 t) := by
+    intro z hz
+    exact (hG z ((by simpa using hz : ‖z‖ ≤ t).trans ht)).differentiableWithinAt
+  have cont : ContinuousOn G (sphere 0 radius) :=
+    (hs radius (by norm_num [radius])).continuousOn.mono sphere_subset_closedBall
+  have cont' : ContinuousOn (fun z : ℂ => z⁻¹ * G z⁻¹) (sphere 0 radius) := by
+    intro z hz
+    have hn : ‖z‖ = radius := by simpa using hz
+    have hne : z ≠ 0 := by intro h; norm_num [h,radius] at hn
+    exact ((continuousAt_inv₀ hne).mul ((hG z⁻¹ (by rw [norm_inv, hn]; norm_num [radius])).continuousAt.comp
+      (continuousAt_inv₀ hne))).continuousWithinAt
+  rw [circleIntegral.integral_congr (by norm_num [radius] : 0 ≤ radius)
+    (fun z hz => hF z (by simpa using hz))]
+  rw [circleIntegral.integral_sub (cont.circleIntegrable (by norm_num [radius]))
+    (cont'.circleIntegrable (by norm_num [radius])), invert_weight]
+  have h0 := ((hs radius (by norm_num [radius])).mono closure_ball_subset_closedBall).diffContOnCl.circleIntegral_eq_zero
+    (by norm_num [radius] : 0 ≤ radius)
+  have h1 := (hs radius⁻¹ (by norm_num [radius])).circleIntegral_sub_inv_smul (w := 0)
+    (mem_ball_self (by norm_num [radius] : 0 < radius⁻¹))
+  simpa [h0, twoPiI, sub_zero, smul_eq_mul] using congrArg (fun c : ℂ => (∮ z in C(0,radius), G z) - c) h1

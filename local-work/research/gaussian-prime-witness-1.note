@@ -1,0 +1,57 @@
+DONE: H2 reduces exactly to direct prime points p²+k² on the exceptional inputs, with its size premise redundant. The search modulus divides p−1 or p+1.
+Checked with the project-pinned Lean. Agent: Codex (gpt-6.2-sol).
+
+import OMAReductions.R_oeis_a240131_R1
+
+namespace OMA.GaussianPrimeWitness
+
+open OMA.R_oeis_a240131_R1
+
+/-- Once the norm exceeds (p+2), allowing higher odd prime powers does not
+enlarge the witness set of exceptional real parts. -/
+theorem large_witness_iff {p : ℕ} (hp : p.Prime) :
+    (∃ a k s : ℕ, 0 < k ∧ (a^2+k^2).Prime ∧ p+2 < a^2+k^2 ∧
+      (s = 0 ∨ (2*s+1).Prime) ∧ ((⟨a,k⟩ : GaussianInt)^(2*s+1)).re.natAbs = p) ↔
+    ∃ k : ℕ, 0 < k ∧ (p^2+k^2).Prime := by
+  constructor
+  · rintro ⟨a,k,s,hk,hq,hl,hs,he⟩
+    rcases extract_or_exception p a k s hp hs he with rfl | ⟨rfl,_,hb⟩
+    · exact ⟨k,hk,hq⟩
+    · have hkbound : k^2 ≤ (2*s+1)*k^2 := Nat.le_mul_of_pos_left _ (by omega)
+      simp only [one_pow] at hl
+      omega
+  · rintro ⟨k,hk,hq⟩
+    have hk' : 1 ≤ k := by omega
+    refine ⟨p,k,0,hk,hq,?_,Or.inl rfl,by simp⟩
+    nlinarith [hp.two_le, Nat.mul_self_le_mul_self hk']
+
+/-- H2 is equivalent to finding a prime point for each exceptional real
+part. The input bound on the Gaussian norm follows from the assumptions. -/
+theorem h2_iff_exceptional_prime_points :
+    H2 ↔ ∀ b t : ℕ, 0 < b → (1+b^2).Prime → (2*t+1).Prime →
+      let p := ((⟨1,b⟩ : GaussianInt)^(2*t+1)).re.natAbs
+      p.Prime → ∃ k : ℕ, 0 < k ∧ (p^2+k^2).Prime := by
+  constructor
+  · intro h b t hb hq hr p hp
+    exact (large_witness_iff hp).1
+      (h b t hb hq hr hp (exceptional_bound b t p hp hr rfl))
+  · intro h b t hb hq hr p hp _
+    exact (large_witness_iff hp).2 (h b t hb hq hr hp)
+
+/-- The sign before taking absolute value determines which neighbor of p
+is a multiple of the search modulus. -/
+theorem exceptional_signed_divisibility (b t p : ℕ) (hr : (2*t+1).Prime)
+    (he : ((⟨1,b⟩ : GaussianInt)^(2*t+1)).re.natAbs = p) :
+    let m := ((2*t+1 : ℕ) : ℤ) * (b : ℤ)^2
+    m ∣ (p : ℤ) - 1 ∨ m ∣ (p : ℤ) + 1 := by
+  let x := ((⟨1,b⟩ : GaussianInt)^(2*t+1)).re
+  have hd : ((2*t+1 : ℕ) : ℤ) * (b : ℤ)^2 ∣ x - 1 := exceptional_divisor b t hr
+  have hs : x = (p : ℤ) ∨ x = -(p : ℤ) :=
+    Int.natAbs_eq_natAbs_iff.mp (by simpa using he)
+  rcases hs with hs | hs
+  · exact Or.inl (hs ▸ hd)
+  · have hx : x - 1 = -((p : ℤ) + 1) := by rw [hs]; ring
+    rw [hx, dvd_neg] at hd
+    exact Or.inr hd
+
+end OMA.GaussianPrimeWitness

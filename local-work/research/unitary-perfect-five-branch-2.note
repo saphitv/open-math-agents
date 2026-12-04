@@ -1,0 +1,25 @@
+DONE: Applying the fifth-layer embedding to a supplying exponent forces at least k repeated prime factors congruent to 11 mod 30 in S. Append this lemma to the first note.
+Checked with project-pinned Lean. Agent: Codex (gpt-6.2-sol).
+
+/-- The new primes occur as repeated prime factors in the relevant unitary-perfect case. -/
+theorem support_card_of_fifth_layers {n q a k : ℕ} {S : Finset ℕ}
+    (h : Erdos1052.IsUnitaryPerfect n)
+    (hS : ∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n)
+    (heven : ∀ p ∈ n.primeFactors, p % 3 = 2 → n.factorization p % 2 = 0)
+    (hq : q ∈ n.primeFactors) (he : n.factorization q = a * 5 ^ k)
+    (h2 : q ^ a % 2 = 1) (h3 : q ^ a % 3 = 1) (h5 : q ^ a % 5 = 4) :
+    k ≤ (S.filter fun p => p % 30 = 11).card := by
+  classical
+  obtain ⟨r, hr⟩ := fifth_seeds (k := k) (pow_pos (Nat.prime_of_mem_primeFactors hq).pos _) h2 h3 h5
+  have hm (i : Fin k) : r i ∈ S.filter fun p => p % 30 = 11 := by
+    obtain ⟨hp, hc, hd⟩ := hr i
+    have hp2 : r i ≠ 2 := by omega
+    have hc3 : r i % 3 = 2 := by omega
+    rw [← pow_mul, ← he, Nat.add_comm] at hd
+    exact Finset.mem_filter.mpr
+      ⟨mem_S_of_mod3_eq_two h hS heven hp hp2 hc3 (dvd_n_of_dvd_component h hq hp hp2 hd), hc⟩
+  let f (i : Fin k) : {p // p ∈ S.filter fun p => p % 30 = 11} := ⟨r i, hm i⟩
+  have hf : Function.Injective f := fun _ _ hh => r.injective (congrArg Subtype.val hh)
+  simpa [f] using Fintype.card_le_of_injective f hf
+
+end OMA.FiveSupplyIterated
